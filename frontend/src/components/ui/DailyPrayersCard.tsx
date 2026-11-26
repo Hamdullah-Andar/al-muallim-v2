@@ -31,11 +31,13 @@ export default function DailyPrayersCard({ assignment, initialProgress, nextPray
   
   const handleToggle = async (value: number, locked: boolean) => {
     if (locked || isSubmitting) return
-    setIsSubmitting(true)
 
-    // Toggle the bit
+    // If prayer is already marked as prayed, do not allow undoing!
     const isChecked = (mask & value) !== 0
-    const newMask = isChecked ? (mask & ~value) : (mask | value)
+    if (isChecked) return
+
+    setIsSubmitting(true)
+    const newMask = mask | value
 
     setMask(newMask) // Optimistic UI
 

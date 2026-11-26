@@ -1,27 +1,36 @@
-import { type NextRequest } from 'next/server'
-import { updateSession } from '@/utils/supabase/middleware'
+import { NextResponse, type NextRequest } from 'next/server';
 
 /*
-  What is this file doing?
-  This is the official Next.js Middleware file. It MUST be placed exactly here in the `src/` folder.
-  Every time a user clicks a link or loads a page, Next.js calls this function.
-  
-  We are simply telling Next.js to run our Supabase `updateSession` function 
-  to verify the user's login status before letting them see the page!
+  Al-Mu'allim Middleware:
+  Checks whether the user has a valid auth token cookie before accessing protected routes.
 */
 export async function middleware(request: NextRequest) {
-  return await updateSession(request)
+  const token = request.cookies.get('token')?.value;
+  const { pathname } = request.nextUrl;
+
+  // Public paths that do not require login
+  const isAuthPage =
+    pathname.startsWith('/login') || pathname.startsWith('/register');
+
+  // If user is trying to access protected dashboards without a token, send to /login
+  if (!token && !isAuthPage && pathname !== '/') {
+    const url = request.nextUrl.clone();
+    url.pathname = '/login';
+    return NextResponse.redirect(url);
+  }
+
+  // If user is already logged in and visits /login or /register, send to dashboard
+  if (token && isAuthPage) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/dashboard';
+    return NextResponse.redirect(url);
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files like JS and CSS)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * We ignore these so we don't waste database calls on loading simple images!
-     */
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
-}
+};

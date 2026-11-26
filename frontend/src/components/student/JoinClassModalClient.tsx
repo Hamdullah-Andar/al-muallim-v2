@@ -268,7 +268,7 @@ export default function JoinClassModalClient() {
               <button 
                 onClick={() => {
                   // Redirect to classroom page
-                  window.location.href = '/student/dashboard' 
+                  window.location.href = '/student/class-dashboard' 
                 }}
                 className="w-full bg-[#092B2B] hover:bg-[#0a3838] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white py-3.5 rounded-xl font-bold transition-all shadow-sm"
               >

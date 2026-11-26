@@ -3,6 +3,8 @@ import {
   enrollStudent,
   getClassEnrollments,
   updateEnrollment,
+  getStudentEnrollments,
+  joinClassWithCode,
 } from '../controllers/enrollmentController';
 import { protect, authorize } from '../middleware/authMiddleware';
 
@@ -19,5 +21,11 @@ router.get('/class/:classId', authorize('admin', 'teacher'), getClassEnrollments
 
 // 3. Update enrollment status or section (Admin only)
 router.patch('/:id', authorize('admin'), updateEnrollment);
+
+// 4. Get all enrollments for a specific student
+router.get('/student/:studentId', getStudentEnrollments);
+
+// 5. Student joins class via 6-digit key
+router.post('/join', joinClassWithCode);
 
 export default router;

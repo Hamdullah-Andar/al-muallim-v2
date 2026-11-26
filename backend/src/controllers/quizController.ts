@@ -326,10 +326,16 @@ export const submitQuizAttempt = async (req: AuthRequest, res: Response): Promis
 export const getStudentQuizAttempts = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { studentId } = req.params;
+    const { classId } = req.query;
 
     if (typeof studentId !== 'string') {
       res.status(400).json({ success: false, message: 'Invalid student ID' });
       return;
+    }
+
+    const quizWhereClause: any = {};
+    if (typeof classId === 'string' && classId.trim() !== '') {
+      quizWhereClause.classId = classId;
     }
 
     const attempts = await QuizAttempt.findAll({
@@ -338,7 +344,8 @@ export const getStudentQuizAttempts = async (req: AuthRequest, res: Response): P
         {
           model: Quiz,
           as: 'quiz',
-          attributes: ['id', 'title', 'passingScore', 'totalPoints'],
+          where: Object.keys(quizWhereClause).length > 0 ? quizWhereClause : undefined,
+          attributes: ['id', 'title', 'classId', 'passingScore', 'totalPoints'],
         },
       ],
       order: [['completedAt', 'DESC']],

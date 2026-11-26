@@ -14,19 +14,24 @@ export default function ZikrTrackerRow({ assignment, initialProgress }: ZikrTrac
   const [isAnimating, setIsAnimating] = useState(false)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
 
-  // Read target from content.target (where createAssignment stores it),
-  // fall back to top-level target_count, then 200 as last resort.
-  const targetCount = assignment.content?.target || assignment.target_count || 200
+  // Read target dynamically from trackerConfig, falling back to 100
+  const targetCount =
+    assignment.trackerConfig?.targetCount ||
+    assignment.trackerConfig?.target ||
+    assignment.content?.target ||
+    100
 
   const handleIncrement = () => {
-    if (isCompleted) return
+    if (isCompleted || count >= targetCount) return
 
     // Visual animation logic
     setIsAnimating(true)
     setTimeout(() => setIsAnimating(false), 200)
 
     setCount((prevCount: number) => {
-      const newCount = prevCount + 1
+      if (prevCount >= targetCount) return prevCount
+
+      const newCount = Math.min(prevCount + 1, targetCount)
       const newlyCompleted = newCount >= targetCount
       
       if (newlyCompleted) {
@@ -69,7 +74,7 @@ export default function ZikrTrackerRow({ assignment, initialProgress }: ZikrTrac
               </span>
             )}
             <span className="text-sm font-bold text-gray-500">
-              {count > targetCount ? targetCount : count}/{targetCount}
+              {Math.min(count, targetCount)}/{targetCount}
             </span>
           </div>
         </div>

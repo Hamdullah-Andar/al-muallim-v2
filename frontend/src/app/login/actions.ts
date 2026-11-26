@@ -1,42 +1,53 @@
-'use server'
+'use server';
 
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { apiFetch } from '@/utils/api';
 
-/*
-  What is this file doing?
-  This file contains our secure "Server Actions". Notice the `'use server'` at the very top?
-  That tells Next.js: "NEVER send this code to the browser. Only run it on the secure backend server."
-
-  When the user clicks the "Sign In" button on the Login page, the form will securely send 
-  the email and password to this `login` function.
-*/
 export async function login(formData: FormData) {
-  // 1. Create a fresh, secure connection to the database
-  const supabase = await createClient()
+  const email = formData.get('email') as string;
+  const password = formData.get('password') as string;
 
-  // 2. Grab the email and password the user typed into the form
-  // HOW DOES THE DATA GET HERE?
-  // Because we used `formAction={login}` on our button in page.tsx, Next.js automatically
-  // packages all our <input> fields into this `formData` object. 
-  // We use .get() and the HTML `name` attribute (like name="email") to pull the exact text they typed!
-  const data = {
-    email: formData.get('email') as string,
-    password: formData.get('password') as string,
+  if (!email || !password) {
+    redirect('/login?message=' + encodeURIComponent('Email and password required'));
   }
 
-  // 3. Ask Supabase to log them in with those credentials!
-  const { error } = await supabase.auth.signInWithPassword(data)
+  // Call our Express backend API: POST /api/auth/login
+  const res = await apiFetch('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
 
-  if (error) {
-    // If they typed the wrong password (or the account doesn't exist), 
-    // we redirect them back to the login page and attach an error message to the URL.
-    redirect('/login?message=' + encodeURIComponent('Incorrect email or password'))
+  if (!res.token || !res.user) {
+    redirect(
+      '/login?message=' +
+        encodeURIComponent(res.message || 'Incorrect email or password')
+    );
   }
 
-  // 4. If successful, we clear the Next.js cache so it knows the user's status changed,
-  // and we redirect them into the VIP area: the dashboard!
-  revalidatePath('/', 'layout')
-  redirect('/dashboard')
+  // Save the JWT token and user info in HTTP cookies
+  const cookieStore = await cookies();
+  cookieStore.set('token', res.token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 60 * 60 * 24 * 7, // 7 days
+    path: '/',
+  });
+
+  cookieStore.set('userRole', res.user.role, {
+    httpOnly: false,
+    sameSite: 'lax',
+    maxAge: 60 * 60 * 24 * 7,
+    path: '/',
+  });
+
+  // Redirect to role-appropriate dashboard or main dashboard
+  if (res.user.role === 'student') {
+    redirect('/student/dashboard');
+  } else if (res.user.role === 'teacher' || res.user.role === 'admin') {
+    redirect('/teacher/dashboard');
+  } else {
+    redirect('/dashboard');
+  }
 }

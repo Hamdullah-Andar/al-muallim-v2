@@ -1,25 +1,19 @@
-import { createClient } from '@/utils/supabase/server'
-import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 export default async function DashboardRouter() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
+  const role = cookieStore.get('userRole')?.value;
 
-  if (!user) {
-    redirect('/login')
+  if (!token) {
+    redirect('/login');
   }
 
-  // Fetch the user's role
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
-
   // Redirect to the correct portal based on role!
-  if (profile?.role === 'teacher') {
-    redirect('/teacher/dashboard')
+  if (role === 'teacher' || role === 'admin') {
+    redirect('/teacher/dashboard');
   } else {
-    redirect('/student/dashboard')
+    redirect('/student/dashboard');
   }
 }

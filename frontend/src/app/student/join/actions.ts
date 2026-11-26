@@ -1,61 +1,55 @@
-'use server'
+'use server';
 
-import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers';
+import { revalidatePath } from 'next/cache';
+import { apiFetch } from '@/utils/api';
 
 export async function joinClass(formData: FormData) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: "Not authorized" }
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
 
-  const classCode = formData.get('classCode') as string
+  if (!token) {
+    return { error: 'Not authorized. Please sign in again.' };
+  }
+
+  const classCode = (formData.get('classCode') as string)?.trim().toUpperCase();
 
   if (!classCode || classCode.length !== 6) {
-    return { error: 'Invalid class code format. It must be exactly 6 characters.' }
+    return { error: 'Invalid class code format. It must be exactly 6 characters.' };
   }
 
-  // 1. Find the class by code
-  const { data: classData, error: classError } = await supabase
-    .from('classes')
-    .select('id, name, teacher_id, is_active, profiles!classes_teacher_id_fkey(full_name)')
-    .eq('class_code', classCode.toUpperCase())
-    .single()
+  const res = await apiFetch<{
+    name?: string;
+    teacher?: string;
+  }>('/enrollments/join', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ classCode }),
+  });
 
-  if (classError || !classData) {
-    console.error('Error fetching class:', classError)
-    return { error: 'Class not found. Please verify the code with your teacher.' }
-  }
-
-  // 2. Check if the class is archived / closed
-  if (classData.is_active === false) {
-    return { 
-      error: 'CLASS_CLOSED',
-      className: classData.name,
-      teacher: (classData as any).profiles?.full_name || 'the instructor'
+  if (!res.success) {
+    if ((res as any).errorCode === 'CLASS_CLOSED') {
+      return {
+        error: 'CLASS_CLOSED',
+        className: res.data?.name || 'This Class',
+        teacher: res.data?.teacher || 'the instructor',
+      };
     }
+
+    return {
+      error: res.message || 'Class not found. Please verify the code with your teacher.',
+    };
   }
 
-  // 3. Check if already enrolled
-  const { data: existingEnrollment } = await supabase
-    .from('class_students')
-    .select('id')
-    .eq('class_id', classData.id)
-    .eq('student_id', user.id)
-    .single()
+  revalidatePath('/student', 'layout');
+  revalidatePath('/student/class-dashboard');
+  revalidatePath('/student/classes');
 
-  if (!existingEnrollment) {
-    // 4. Enroll the student safely
-    const { error: enrollError } = await supabase
-      .from('class_students')
-      .insert([
-        { class_id: classData.id, student_id: user.id }
-      ])
-
-    if (enrollError) {
-      console.error('Enrollment error:', enrollError)
-      return { error: 'A server error occurred while trying to join the class.' }
-    }
-  }
-
-  // Success! Return the class data so the UI can show the success modal
-  return { success: true, classData: { name: classData.name, teacher: (classData as any).profiles?.full_name || 'your instructor' } }
+  return {
+    success: true,
+    classData: {
+      name: res.data?.name || 'Your New Class',
+      teacher: res.data?.teacher || 'your instructor',
+    },
+  };
 }

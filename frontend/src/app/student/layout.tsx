@@ -1,50 +1,44 @@
-﻿import { redirect } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
-import StudentLayoutClient from '@/components/student/StudentLayoutClient'
+﻿import { redirect } from 'next/navigation';
+import { getCurrentUser } from '@/utils/auth';
+import { apiFetch } from '@/utils/api';
+import StudentLayoutClient from '@/components/student/StudentLayoutClient';
+import { cookies } from 'next/headers';
 
 export default async function StudentLayout({
   children,
   modal,
 }: {
-  children: React.ReactNode
-  modal: React.ReactNode
+  children: React.ReactNode;
+  modal: React.ReactNode;
 }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCurrentUser();
 
   if (!user) {
-    redirect('/login')
+    redirect('/login');
   }
 
-  // Verify role
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role, full_name, email')
-    .eq('id', user.id)
-    .single()
-
-  if (profile?.role !== 'student') {
-    redirect('/teacher/dashboard')
+  if (user.role !== 'student') {
+    redirect('/teacher/dashboard');
   }
 
-  // Check if student is enrolled in any active classes
-  const { data: enrollments } = await supabase
-    .from('class_students')
-    .select('class_id, classes!inner(is_active)')
-    .eq('student_id', user.id)
-    .eq('classes.is_active', true)
-    .limit(1)
-
-  const hasClasses = Boolean(enrollments && enrollments.length > 0)
+  // Check if student is enrolled in classes via Express API
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
+  const enrollmentsRes = await apiFetch(`/enrollments/student/${user.id}`, { token });
+  const hasClasses = Boolean(
+    enrollmentsRes.success &&
+      Array.isArray(enrollmentsRes.data) &&
+      enrollmentsRes.data.length > 0
+  );
 
   return (
     <StudentLayoutClient
-      profileName={profile?.full_name || 'Student'}
-      userEmail={profile?.email || user.email || ''}
+      profileName={user.name || 'Student'}
+      userEmail={user.email || ''}
       hasClasses={hasClasses}
       modal={modal}
     >
       {children}
     </StudentLayoutClient>
-  )
+  );
 }

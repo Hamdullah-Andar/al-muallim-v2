@@ -4,6 +4,7 @@ import { sequelize } from '../config/database';
 export interface ClassAttributes {
   id: string;
   name: string;
+  classCode: string; // <-- ADD 
   gradeLevel?: number | null;
   academicYear?: string;
   description?: string | null;
@@ -16,7 +17,7 @@ export interface ClassAttributes {
 export interface ClassCreationAttributes
   extends Optional<
     ClassAttributes,
-    'id' | 'gradeLevel' | 'academicYear' | 'description' | 'classTeacherId' | 'isActive'
+    'id' | 'classCode' | 'gradeLevel' | 'academicYear' | 'description' | 'classTeacherId' | 'isActive'
   > {}
 
 export class Class
@@ -25,6 +26,7 @@ export class Class
 {
   declare id: string;
   declare name: string;
+  declare classCode: string; // <-- ADD 
   declare gradeLevel: number | null;
   declare academicYear: string;
   declare description: string | null;
@@ -48,6 +50,11 @@ Class.init(
       validate: {
         notEmpty: true,
       },
+    },
+    classCode: {
+      type: DataTypes.STRING(6),
+      allowNull: false,
+      unique: true,
     },
     gradeLevel: {
       type: DataTypes.INTEGER,
@@ -81,11 +88,29 @@ Class.init(
     sequelize,
     tableName: 'classes',
     timestamps: true,
+    hooks: {
+      beforeValidate: (cls) => {
+        if (!cls.classCode) {
+          // Generates a 6-character uppercase alphanumeric code, e.g. "K7M2P9"
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          let code = '';
+          for (let i = 0; i < 6; i++) {
+            code += chars.charAt(Math.floor(Math.random() * chars.length));
+          }
+          cls.classCode = code;
+        }
+      },
+    },
     indexes: [
       {
         unique: true,
         fields: ['name', 'academicYear'],
         name: 'unique_class_per_academic_year',
+      },
+      {
+        unique: true,
+        fields: ['classCode'],
+        name: 'unique_class_code',
       },
     ],
   }

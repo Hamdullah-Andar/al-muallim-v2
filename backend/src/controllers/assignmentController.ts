@@ -1,6 +1,7 @@
 import { Response } from 'express';
+import { Op } from 'sequelize';
 import { AuthRequest } from '../middleware/authMiddleware';
-import { Assignment, Submission, Class, Subject, User } from '../models';
+import { Assignment, Submission, Class, Subject, User, Enrollment } from '../models';
 
 // @desc    Create a new assignment (Academic or Islamic Habit)
 // @route   POST /api/assignments
@@ -9,19 +10,33 @@ export const createAssignment = async (req: AuthRequest, res: Response): Promise
   try {
     const { title, description, type, classId, subjectId, dueDate, totalPoints, trackerConfig } = req.body;
 
-    if (!title || !classId || !dueDate) {
+    const creatorId = req.user?.id;
+    if (!creatorId) {
+      res.status(401).json({ success: false, message: 'User not authenticated' });
+      return;
+    }
+
+    const isStudent = req.user?.role === 'student';
+    const resolvedClassId = isStudent ? null : classId;
+    const resolvedStudentId = isStudent ? creatorId : null;
+
+    if (!title || !dueDate || (!isStudent && !resolvedClassId)) {
       res.status(400).json({
         success: false,
-        message: 'title, classId, and dueDate are required',
+        message: isStudent
+          ? 'title and dueDate are required'
+          : 'title, classId, and dueDate are required',
       });
       return;
     }
 
-    // Verify class exists
-    const classExists = await Class.findByPk(classId);
-    if (!classExists) {
-      res.status(404).json({ success: false, message: `Class not found with id: ${classId}` });
-      return;
+    if (!isStudent && resolvedClassId) {
+      // Verify class exists
+      const classExists = await Class.findByPk(resolvedClassId);
+      if (!classExists) {
+        res.status(404).json({ success: false, message: `Class not found with id: ${resolvedClassId}` });
+        return;
+      }
     }
 
     // Verify subject if provided
@@ -33,17 +48,12 @@ export const createAssignment = async (req: AuthRequest, res: Response): Promise
       }
     }
 
-    const creatorId = req.user?.id;
-    if (!creatorId) {
-      res.status(401).json({ success: false, message: 'User not authenticated' });
-      return;
-    }
-
     const assignment = await Assignment.create({
       title,
       description: description || null,
       type: type || 'standard',
-      classId,
+      classId: resolvedClassId,
+      studentId: resolvedStudentId,
       subjectId: subjectId || null,
       dueDate: new Date(dueDate),
       totalPoints: totalPoints || 100,
@@ -151,7 +161,7 @@ export const submitAssignment = async (req: AuthRequest, res: Response): Promise
     const now = new Date();
     const isLate = now > new Date(assignment.dueDate);
 
-    // Check if an existing submission exists for this student
+    // Find the student's submission record
     let submission = await Submission.findOne({
       where: { assignmentId, studentId },
     });
@@ -335,6 +345,106 @@ export const getStudentSubmissions = async (req: AuthRequest, res: Response): Pr
     res.status(500).json({
       success: false,
       message: 'Failed to fetch student submissions',
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+};
+
+/**
+ * 7. Get all assignments available to a student (across their enrolled classes)
+ * GET /api/assignments/student/:studentId
+ */
+export const getStudentAssignments = async (
+  req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const { studentId } = req.params;
+    const { scope, classId } = req.query;
+
+    let whereClause: any = { isActive: true };
+
+    if (scope === 'personal') {
+      // Only this student's personal habits (never class assignments)
+      whereClause.classId = null;
+      whereClause.studentId = studentId;
+    } else if (typeof classId === 'string' && classId.trim() !== '') {
+      // Verify enrollment (active or archived) and fetch only that specific class
+      const enrolled = await Enrollment.findOne({
+        where: { studentId, classId },
+      });
+
+      if (!enrolled) {
+        res.status(200).json({ success: true, count: 0, data: [] });
+        return;
+      }
+
+      whereClause.classId = classId;
+    } else {
+      // Class assignments across all active enrolled classes
+      const enrollments = await Enrollment.findAll({
+        where: { studentId, status: 'active' },
+        attributes: ['classId'],
+      });
+
+      const classIds = enrollments.map((e) => e.classId);
+      if (classIds.length === 0) {
+        res.status(200).json({ success: true, count: 0, data: [] });
+        return;
+      }
+
+      whereClause.classId = { [Op.in]: classIds };
+    }
+
+    // 2. Fetch matching assignments
+    const assignments = await Assignment.findAll({
+      where: whereClause,
+      include: [
+        {
+          model: Submission,
+          as: 'submissions',
+          where: { studentId },
+          required: false,
+        },
+        {
+          model: Class,
+          as: 'class',
+          attributes: ['id', 'name'],
+        },
+        {
+          model: Subject,
+          as: 'subject',
+          attributes: ['id', 'name'],
+        },
+      ],
+      order: [
+        ['dueDate', 'ASC'],
+        [{ model: Submission, as: 'submissions' }, 'submittedAt', 'DESC'],
+      ],
+    });
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    // 3. Dynamic: Filter to today's submissions for all daily assignments
+    const formattedAssignments = assignments.map((assignmentInstance) => {
+      const a = assignmentInstance.get({ plain: true }) as any;
+      a.submissions = (a.submissions || []).filter(
+        (s: any) => new Date(s.submittedAt) >= startOfToday
+      );
+      return a;
+    });
+
+    res.status(200).json({
+      success: true,
+      count: formattedAssignments.length,
+      data: formattedAssignments,
+    });
+  } catch (error) {
+    console.error('Error fetching student assignments:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch student assignments',
       error: error instanceof Error ? error.message : 'Unknown error',
     });
   }

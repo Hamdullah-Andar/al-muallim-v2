@@ -6,6 +6,7 @@ import {
   gradeSubmission,
   getAssignmentSubmissions,
   getStudentSubmissions,
+  getStudentAssignments,
 } from '../controllers/assignmentController';
 import { protect, authorize } from '../middleware/authMiddleware';
 
@@ -14,8 +15,8 @@ const router = Router();
 // All assignment routes require login
 router.use(protect);
 
-// 1. Create assignment (Teacher & Admin only)
-router.post('/', authorize('admin', 'teacher'), createAssignment);
+// 1. Create assignment (Teacher/Admin for classes, Student for personal habits)
+router.post('/', authorize('admin', 'teacher', 'student'), createAssignment);
 
 // 2. Get all assignments for a class
 router.get('/class/:classId', getAssignmentsByClass);
@@ -31,5 +32,8 @@ router.get('/:assignmentId/submissions', authorize('admin', 'teacher'), getAssig
 
 // 6. View submissions for a specific student
 router.get('/student/:studentId/submissions', getStudentSubmissions);
+
+// 7. View assignments for a specific student across enrolled classes
+router.get('/student/:studentId', getStudentAssignments);
 
 export default router;

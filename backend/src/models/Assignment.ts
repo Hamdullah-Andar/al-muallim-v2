@@ -8,7 +8,8 @@ export interface AssignmentAttributes {
   title: string;
   description?: string | null;
   type: AssignmentType;
-  classId: string;
+  classId?: string | null;     // <-- Make optional & nullable
+  studentId?: string | null;   // <-- ADD THIS (for personal habits)  
   subjectId?: string | null;
   dueDate: Date;
   totalPoints: number;
@@ -22,7 +23,7 @@ export interface AssignmentAttributes {
 export interface AssignmentCreationAttributes
   extends Optional<
     AssignmentAttributes,
-    'id' | 'description' | 'subjectId' | 'type' | 'totalPoints' | 'trackerConfig' | 'isActive' | 'createdAt' | 'updatedAt'
+    'id' | 'description' | 'classId' | 'studentId' | 'subjectId' | 'type' | 'totalPoints' | 'trackerConfig' | 'isActive' | 'createdAt' | 'updatedAt'
   > {}
 
 export class Assignment
@@ -33,7 +34,8 @@ export class Assignment
   public title!: string;
   public description!: string | null;
   public type!: AssignmentType;
-  public classId!: string;
+  public classId!: string | null;
+  public studentId!: string | null; // <-- ADD THIS  
   public subjectId!: string | null;
   public dueDate!: Date;
   public totalPoints!: number;
@@ -67,9 +69,18 @@ Assignment.init(
     },
     classId: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true, // <-- Change to true
       references: {
         model: 'classes',
+        key: 'id',
+      },
+      onDelete: 'CASCADE',
+    },
+    studentId: {
+      type: DataTypes.UUID,
+      allowNull: true, // <-- Nullable for class assignments, populated for personal habits
+      references: {
+        model: 'users',
         key: 'id',
       },
       onDelete: 'CASCADE',
