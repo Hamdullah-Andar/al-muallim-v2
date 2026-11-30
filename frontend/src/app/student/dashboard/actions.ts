@@ -96,6 +96,7 @@ export async function togglePrayerMask(
     console.error('Failed to update prayer habit:', res.message);
   }
 
+  revalidatePath('/student/dashboard');
   revalidatePath('/student/class-dashboard');
 }
 
@@ -108,10 +109,14 @@ export async function createPersonalHabit(formData: FormData) {
 
   if (!token) throw new Error('Not authorized');
 
-  const category = formData.get('category') as string;
+  const category = (formData.get('category') as string) || '';
   const title = formData.get('title') as string;
   const trackingType = formData.get('trackingType') as string;
   const target = parseInt(formData.get('target') as string) || 1;
+
+  const categoryLower = category.toLowerCase();
+  const assignmentType =
+    categoryLower === 'prayer' ? 'prayer' : categoryLower === 'zikr' ? 'zikr' : 'standard';
 
   // Save habit as an assignment via Express API
   const res = await apiFetch('/assignments', {
@@ -119,7 +124,7 @@ export async function createPersonalHabit(formData: FormData) {
     token,
     body: JSON.stringify({
       title,
-      type: category === 'prayer' ? 'prayer' : category === 'zikr' ? 'zikr' : 'standard',
+      type: assignmentType,
       dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
       totalPoints: 10,
       trackerConfig: {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { togglePrayerMask } from '@/app/student/dashboard/actions'
 
 interface DailyPrayersCardProps {
@@ -12,6 +12,10 @@ interface DailyPrayersCardProps {
 export default function DailyPrayersCard({ assignment, initialProgress, nextPrayer }: DailyPrayersCardProps) {
   const [mask, setMask] = useState(initialProgress?.completed_value || 0)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    setMask(initialProgress?.completed_value || 0)
+  }, [initialProgress?.completed_value])
 
   const prayers = [
     { name: 'Fajr', value: 1 },

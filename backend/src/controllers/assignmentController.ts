@@ -159,47 +159,121 @@ export const submitAssignment = async (req: AuthRequest, res: Response): Promise
 
     // Check if submission is late
     const now = new Date();
-    const isLate = now > new Date(assignment.dueDate);
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const assignmentDueDate = assignment.get('dueDate');
+    const assignmentType = assignment.get('type');
+    const isLate = assignmentDueDate ? now > new Date(assignmentDueDate as any) : false;
 
     // Find the student's submission record
     let submission = await Submission.findOne({
       where: { assignmentId, studentId },
     });
 
+    // If prayer progress is logged, merge with any prayers already logged today so open tabs don't overwrite each other
+    let resolvedTrackerData = trackerData;
+    if (assignmentType === 'prayer' && trackerData?.prayerMask !== undefined) {
+      let mergedMask = Number(trackerData.prayerMask) || 0;
+      const allPrayerAssignments = await Assignment.findAll({
+        where: { type: 'prayer', isActive: true },
+        attributes: ['id'],
+      });
+      const prayerIds = allPrayerAssignments.map((p) => p.get('id'));
+      const todayPrayerSubs = await Submission.findAll({
+        where: {
+          assignmentId: { [Op.in]: prayerIds },
+          studentId,
+          submittedAt: { [Op.gte]: startOfToday },
+        },
+      });
+      for (const s of todayPrayerSubs) {
+        const existingMask = Number((s.get('trackerData') as any)?.prayerMask) || 0;
+        mergedMask = mergedMask | existingMask;
+      }
+      resolvedTrackerData = {
+        ...trackerData,
+        prayerMask: mergedMask,
+        lastLoggedAt: now.toISOString(),
+      };
+    }
+
     if (submission) {
+      const existingContent = submission.get('content');
+      const existingFileUrl = submission.get('fileUrl');
+      const existingTrackerData = submission.get('trackerData');
       // Update existing submission (resubmission)
       await submission.update({
-        content: content !== undefined ? content : submission.content,
-        fileUrl: fileUrl !== undefined ? fileUrl : submission.fileUrl,
-        trackerData: trackerData !== undefined ? trackerData : submission.trackerData,
+        content: content !== undefined ? content : existingContent,
+        fileUrl: fileUrl !== undefined ? fileUrl : existingFileUrl,
+        trackerData: resolvedTrackerData !== undefined ? resolvedTrackerData : existingTrackerData,
         submittedAt: now,
         status: isLate ? 'late' : 'resubmitted',
       });
-
-      res.status(200).json({
-        success: true,
-        message: 'Assignment resubmitted successfully',
-        data: submission,
+    } else {
+      // Create new submission
+      submission = await Submission.create({
+        assignmentId,
+        studentId,
+        content: content || null,
+        fileUrl: fileUrl || null,
+        trackerData: resolvedTrackerData || null,
+        submittedAt: now,
+        status: isLate ? 'late' : 'submitted',
       });
-      return;
     }
 
-    // Create new submission
-    submission = await Submission.create({
-      assignmentId,
-      studentId,
-      content: content || null,
-      fileUrl: fileUrl || null,
-      trackerData: trackerData || null,
-      submittedAt: now,
-      status: isLate ? 'late' : 'submitted',
-    });
+    // If prayer progress is logged, synchronize prayerMask across all prayer assignments for this student
+    if (assignmentType === 'prayer' && resolvedTrackerData?.prayerMask !== undefined) {
+      const otherPrayerAssignments = await Assignment.findAll({
+        where: {
+          type: 'prayer',
+          id: { [Op.ne]: assignmentId },
+          isActive: true,
+        },
+        attributes: ['id'],
+      });
 
-    res.status(201).json({
+      for (const other of otherPrayerAssignments) {
+        const otherId = other.get('id');
+        const otherSub = await Submission.findOne({
+          where: { assignmentId: otherId, studentId },
+        });
+
+        if (otherSub) {
+          const prevData = (otherSub.get('trackerData') as any) || {};
+          const newTrackerData = {
+            ...prevData,
+            prayerMask: resolvedTrackerData.prayerMask,
+            lastLoggedAt: now.toISOString(),
+          };
+          otherSub.set('trackerData', newTrackerData);
+          otherSub.set('submittedAt', now);
+          otherSub.changed('trackerData', true);
+          await otherSub.save();
+        } else {
+          await Submission.create({
+            assignmentId: otherId,
+            studentId,
+            content: null,
+            fileUrl: null,
+            trackerData: {
+              prayerMask: resolvedTrackerData.prayerMask,
+              lastLoggedAt: now.toISOString(),
+            },
+            submittedAt: now,
+            status: isLate ? 'late' : 'submitted',
+          });
+        }
+      }
+    }
+
+    res.status(200).json({
       success: true,
-      message: isLate ? 'Assignment submitted (late)' : 'Assignment submitted successfully',
+      message: 'Assignment submitted successfully',
       data: submission,
     });
+    return;
   } catch (error) {
     console.error('Error in submitAssignment:', error);
     res.status(500).json({

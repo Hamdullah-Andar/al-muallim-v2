@@ -31,11 +31,51 @@ export default async function StudentDashboard() {
   const leftAssignments = nonPrayerAssignments.filter((_, idx) => idx % 2 === 0);
   const rightAssignments = nonPrayerAssignments.filter((_, idx) => idx % 2 === 1);
 
-  // 2. Personal Habits & Streak Stats
+  // 2. Personal Habits & Fractional Completion Progress
   const totalTasks = assignments.length;
-  const completedTasks = assignments.filter((a) => a.submissions && a.submissions.length > 0).length;
-  const completionPercentage = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
-  const currentStreak = completedTasks > 0 ? 1 : 0;
+
+  const totalProgress = assignments.reduce((acc, a) => {
+    const sub = a.submissions?.[0];
+    if (!sub || !sub.trackerData) return acc;
+
+    if (a.type === 'prayer') {
+      const mask = sub.trackerData.prayerMask || 0;
+      const prayed = [1, 2, 4, 8, 16].filter((bit) => (mask & bit) !== 0).length;
+      return acc + prayed / 5;
+    }
+
+    if (a.type === 'zikr') {
+      const target =
+        a.trackerConfig?.targetCount || a.trackerConfig?.target || a.content?.target || 100;
+      const current = sub.trackerData.currentCount || 0;
+      return acc + Math.min(1, current / target);
+    }
+
+    return acc + (sub.trackerData.isCompleted ? 1 : 0);
+  }, 0);
+
+  const completionPercentage =
+    totalTasks === 0 ? 0 : Math.round((totalProgress / totalTasks) * 100);
+
+  const completedTasks = assignments.filter((a) => {
+    const sub = a.submissions?.[0];
+    if (!sub || !sub.trackerData) return false;
+
+    if (a.type === 'prayer') {
+      const mask = sub.trackerData.prayerMask || 0;
+      return (mask & 31) === 31;
+    }
+
+    if (a.type === 'zikr') {
+      const target =
+        a.trackerConfig?.targetCount || a.trackerConfig?.target || a.content?.target || 100;
+      return (sub.trackerData.currentCount || 0) >= target;
+    }
+
+    return Boolean(sub.trackerData.isCompleted);
+  }).length;
+
+  const currentStreak = totalProgress > 0 ? 1 : 0;
   const nextPrayer = await getNextPrayer();
 
   // Helper to extract saved submission progress for any assignment

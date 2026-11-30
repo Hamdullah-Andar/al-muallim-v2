@@ -130,11 +130,48 @@ export default async function ClassDashboard() {
       : [];
 
   const totalTasks = assignments.length;
-  const completedTasksToday = assignments.filter(
-    (a) => a.submissions && a.submissions.length > 0
-  ).length;
+
+  // Calculate accurate fractional completion progress for all assignments
+  const totalProgress = assignments.reduce((acc, a) => {
+    const sub = a.submissions?.[0];
+    if (!sub || !sub.trackerData) return acc;
+
+    if (a.type === 'prayer') {
+      const mask = sub.trackerData.prayerMask || 0;
+      const prayed = [1, 2, 4, 8, 16].filter((bit) => (mask & bit) !== 0).length;
+      return acc + prayed / 5;
+    }
+
+    if (a.type === 'zikr') {
+      const target =
+        a.trackerConfig?.targetCount || a.trackerConfig?.target || a.content?.target || 100;
+      const current = sub.trackerData.currentCount || 0;
+      return acc + Math.min(1, current / target);
+    }
+
+    return acc + (sub.trackerData.isCompleted ? 1 : 0);
+  }, 0);
+
   const completionPercentage =
-    totalTasks === 0 ? 0 : Math.round((completedTasksToday / totalTasks) * 100);
+    totalTasks === 0 ? 0 : Math.round((totalProgress / totalTasks) * 100);
+
+  const completedTasksToday = assignments.filter((a) => {
+    const sub = a.submissions?.[0];
+    if (!sub || !sub.trackerData) return false;
+
+    if (a.type === 'prayer') {
+      const mask = sub.trackerData.prayerMask || 0;
+      return (mask & 31) === 31;
+    }
+
+    if (a.type === 'zikr') {
+      const target =
+        a.trackerConfig?.targetCount || a.trackerConfig?.target || a.content?.target || 100;
+      return (sub.trackerData.currentCount || 0) >= target;
+    }
+
+    return Boolean(sub.trackerData.isCompleted);
+  }).length;
 
   const nextPrayer = await getNextPrayer();
 
