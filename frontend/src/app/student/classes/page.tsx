@@ -1,158 +1,112 @@
-import { createClient } from '@/utils/supabase/server'
-import { redirect } from 'next/navigation'
-import ClassesClient from './ClassesClient'
+import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { getCurrentUser } from '@/utils/auth';
+import { apiFetch } from '@/utils/api';
+import { isSubmissionCompleted } from '@/utils/studentData';
+import ClassesClient from './ClassesClient';
 
-export const dynamic = 'force-dynamic'
+export const dynamic = 'force-dynamic';
 
 export default async function JoinedClassesPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  
+  const user = await getCurrentUser();
   if (!user) {
-    redirect('/login')
+    redirect('/login');
   }
 
-  // Fetch the user's profile to get name and id for the header
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
 
-  // 1. Fetch Enrolled Classes
-  const { data: enrollments } = await supabase
-    .from('class_students')
-    .select('class_id, classes(name, description, teacher_id, is_active)')
-    .eq('student_id', user.id)
-    .eq('is_active', true)
+  const [enrollRes, assignmentsRes, submissionsRes] = await Promise.all([
+    apiFetch(`/enrollments/student/${user.id}`, { token }),
+    apiFetch(`/assignments/student/${user.id}?scope=class`, { token }),
+    apiFetch(`/assignments/student/${user.id}/submissions`, { token }),
+  ]);
 
-  const rawClasses = enrollments || []
-  const classIds = rawClasses.map((e: any) => e.class_id).filter(Boolean)
-  
-  // 2. Fetch Teacher Profiles
-  const teacherIds = Array.from(new Set(rawClasses.map((e: any) => e.classes?.teacher_id).filter(Boolean)))
-  
-  let teacherMap: Record<string, string> = {}
-  if (teacherIds.length > 0) {
-    const { data: teachers } = await supabase
-      .from('profiles')
-      .select('id, full_name')
-      .in('id', teacherIds as string[])
-      
-    teacherMap = (teachers || []).reduce((acc: Record<string, string>, t: any) => {
-      acc[t.id] = t.full_name || 'Instructor'
-      return acc
-    }, {})
-  }
+  const enrollments: any[] =
+    enrollRes.success && Array.isArray(enrollRes.data) ? enrollRes.data : [];
+  const rawAssignments: any[] =
+    assignmentsRes.success && Array.isArray(assignmentsRes.data)
+      ? assignmentsRes.data
+      : [];
+  const allSubs: any[] =
+    submissionsRes.success && Array.isArray(submissionsRes.data)
+      ? submissionsRes.data
+      : [];
 
-  // 3. Compute real weekly completion rates per class (this week vs last week)
-  // Window: yesterday back to 7 days ago (exclude today - class is still in morning)
-  // Prior:  days 8-14 ago
-  const buildDateRange = (startDaysAgo: number, endDaysAgo: number): string[] => {
-    const dates: string[] = []
-    for (let i = startDaysAgo; i >= endDaysAgo; i--) {
-      const d = new Date()
-      d.setDate(d.getDate() - i)
-      dates.push(d.toISOString().split('T')[0])
+  // Map assignmentId -> classId and count assignments per class
+  const assignmentById = new Map<string, any>();
+  const assignmentsPerClass: Record<string, number> = {};
+  rawAssignments.forEach((a: any) => {
+    assignmentById.set(a.id, a);
+    if (a.classId) {
+      assignmentsPerClass[a.classId] = (assignmentsPerClass[a.classId] || 0) + 1;
     }
-    return dates
-  }
+  });
 
-  const thisWeekDates = buildDateRange(7, 1)   // yesterday → 7 days ago
-  const lastWeekDates = buildDateRange(14, 8)  // 8 days ago → 14 days ago
-  const allDates = [...thisWeekDates, ...lastWeekDates]
+  // Compute weekly completion rates (last 7 days vs prior 7 days)
+  const now = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const classWeekMap: Record<string, { thisWeek: number; lastWeek: number }> = {};
 
-  // Map classId → { thisWeek: number, lastWeek: number } completion counts
-  const classWeekMap: Record<string, { thisWeek: number; lastWeek: number; total: number }> = {}
+  allSubs.forEach((s: any) => {
+    const a = assignmentById.get(s.assignmentId);
+    if (!a?.classId) return;
+    if (!isSubmissionCompleted(a, s.trackerData)) return;
 
-  if (classIds.length > 0) {
-    // Fetch all assignments for enrolled classes
-    const { data: assignments } = await supabase
-      .from('assignments')
-      .select('id, class_id')
-      .in('class_id', classIds)
-      .eq('is_daily', true)
-
-    const assignmentIds = (assignments || []).map((a: any) => a.id)
-    // Build assignment → class mapping
-    const assignmentClassMap: Record<string, string> = {}
-    ;(assignments || []).forEach((a: any) => {
-      assignmentClassMap[a.id] = a.class_id
-    })
-
-    // Count assignments per class (denominator for completion %)
-    const assignmentsPerClass: Record<string, number> = {}
-    ;(assignments || []).forEach((a: any) => {
-      assignmentsPerClass[a.class_id] = (assignmentsPerClass[a.class_id] || 0) + 1
-    })
-
-    if (assignmentIds.length > 0) {
-      // Single query for both weeks
-      const { data: progressRecords } = await supabase
-        .from('student_progress')
-        .select('assignment_id, tracking_date, is_completed')
-        .eq('student_id', user.id)
-        .in('assignment_id', assignmentIds)
-        .in('tracking_date', allDates)
-        .eq('is_completed', true)
-
-      // Tally completions per class per week
-      ;(progressRecords || []).forEach((p: any) => {
-        const classId = assignmentClassMap[p.assignment_id]
-        if (!classId) return
-        if (!classWeekMap[classId]) classWeekMap[classId] = { thisWeek: 0, lastWeek: 0, total: 0 }
-        if (thisWeekDates.includes(p.tracking_date)) classWeekMap[classId].thisWeek++
-        if (lastWeekDates.includes(p.tracking_date)) classWeekMap[classId].lastWeek++
-      })
-
-      // Store total possible per class for % calculation (assignments × 7 days)
-      classIds.forEach((classId: string) => {
-        if (!classWeekMap[classId]) classWeekMap[classId] = { thisWeek: 0, lastWeek: 0, total: 0 }
-        classWeekMap[classId].total = (assignmentsPerClass[classId] || 0) * 7
-      })
+    const ageDays = (now - new Date(s.submittedAt || s.updatedAt).getTime()) / dayMs;
+    if (!classWeekMap[a.classId]) {
+      classWeekMap[a.classId] = { thisWeek: 0, lastWeek: 0 };
     }
-  }
+    if (ageDays <= 7) {
+      classWeekMap[a.classId].thisWeek++;
+    } else if (ageDays <= 14) {
+      classWeekMap[a.classId].lastWeek++;
+    }
+  });
 
-  // 4. Prepare the enriched classes array
-  const mockCategories = ["Quranic Studies", "Language", "History", "Spirituality"]
+  const mockCategories = ['Quranic Studies', 'Language', 'History', 'Spirituality'];
   const mockImages = [
-    "https://placehold.co/600x400/092B2B/FFF?text=Quranic+Studies",
-    "https://placehold.co/600x400/0f4c4c/FFF?text=Language",
-    "https://placehold.co/600x400/156969/FFF?text=History",
-    "https://placehold.co/600x400/1e8989/FFF?text=Spirituality"
-  ]
+    'https://placehold.co/600x400/092B2B/FFF?text=Quranic+Studies',
+    'https://placehold.co/600x400/0f4c4c/FFF?text=Language',
+    'https://placehold.co/600x400/156969/FFF?text=History',
+    'https://placehold.co/600x400/1e8989/FFF?text=Spirituality',
+  ];
 
-  const mappedClasses = rawClasses.map((e: any, index: number) => {
-    const classId = e.class_id
-    const weekData = classWeekMap[classId]
-    const thisWeekPct = weekData && weekData.total > 0
-      ? Math.round((weekData.thisWeek / weekData.total) * 100)
-      : 0
-    const lastWeekPct = weekData && weekData.total > 0
-      ? Math.round((weekData.lastWeek / weekData.total) * 100)
-      : 0
+  const mappedClasses = enrollments
+    .filter((e: any) => e.class)
+    .map((e: any, index: number) => {
+      const c = e.class;
+      const totalPossible = (assignmentsPerClass[c.id] || 0) * 7;
+      const weekData = classWeekMap[c.id] || { thisWeek: 0, lastWeek: 0 };
 
-    // Trend: 'up', 'down', or 'same'
-    const trend: 'up' | 'down' | 'same' =
-      thisWeekPct > lastWeekPct ? 'up' :
-      thisWeekPct < lastWeekPct ? 'down' : 'same'
+      const thisWeekPct =
+        totalPossible > 0 ? Math.min(100, Math.round((weekData.thisWeek / totalPossible) * 100)) : 0;
+      const lastWeekPct =
+        totalPossible > 0 ? Math.min(100, Math.round((weekData.lastWeek / totalPossible) * 100)) : 0;
 
-    return {
-      id: classId,
-      name: e.classes?.name || 'Unknown Class',
-      description: e.classes?.description || '',
-      teacherId: e.classes?.teacher_id,
-      teacherName: teacherMap[e.classes?.teacher_id] || 'Dr. Instructor',
-      category: mockCategories[index % mockCategories.length],
-      imageUrl: mockImages[index % mockImages.length],
-      progress: thisWeekPct,     // this week's habit completion %
-      lastWeekProgress: lastWeekPct,
-      trend,
-      isActive: e.classes?.is_active !== false
-    }
-  })
+      const trend: 'up' | 'down' | 'same' =
+        thisWeekPct > lastWeekPct ? 'up' : thisWeekPct < lastWeekPct ? 'down' : 'same';
+
+      return {
+        id: c.id,
+        name: c.name || 'Unknown Class',
+        description: c.description || '',
+        teacherId: c.classTeacherId || null,
+        teacherName: c.teacher?.name || 'Class Instructor',
+        category: mockCategories[index % mockCategories.length],
+        imageUrl: mockImages[index % mockImages.length],
+        progress: thisWeekPct,
+        lastWeekProgress: lastWeekPct,
+        trend,
+        isActive: c.isActive !== false && e.status === 'active',
+      };
+    });
 
   return (
-    <ClassesClient 
+    <ClassesClient
       classes={mappedClasses}
       userId={user.id}
-      userName={profile?.full_name || 'Student'}
+      userName={user.name || 'Student'}
     />
-  )
+  );
 }

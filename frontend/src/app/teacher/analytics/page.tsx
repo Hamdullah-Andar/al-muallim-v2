@@ -1,141 +1,111 @@
-import { createClient } from '@/utils/supabase/server'
-import { redirect } from 'next/navigation'
-import AnalyticsClient from './AnalyticsClient'
+import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { getCurrentUser } from '@/utils/auth';
+import { apiFetch } from '@/utils/api';
+import { mapAssignmentForClient, isSubmissionCompleted } from '@/utils/studentData';
+import AnalyticsClient from './AnalyticsClient';
 
-export const dynamic = 'force-dynamic'
+export const dynamic = 'force-dynamic';
 
 export default async function TeacherAnalyticsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
+  const user = await getCurrentUser();
   if (!user) {
-    redirect('/login')
+    redirect('/login');
   }
 
-  // Fetch teacher's profile
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name')
-    .eq('id', user.id)
-    .single()
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
 
-  // Fetch all classes owned by teacher
-  const { data: classes } = await supabase
-    .from('classes')
-    .select('id, name, is_active, class_code, created_at')
-    .eq('teacher_id', user.id)
-    .order('created_at', { ascending: false })
+  const classesRes = await apiFetch(`/classes?teacherId=${user.id}`, { token });
+  const classes: any[] =
+    classesRes.success && Array.isArray(classesRes.data) ? classesRes.data : [];
+  const activeClasses = classes.filter((c: any) => c.isActive !== false);
 
-  const activeClasses = (classes || []).filter(c => c.is_active !== false)
-  const activeClassIds = activeClasses.map(c => c.id)
+  const [enrollmentResults, assignmentResults] = await Promise.all([
+    Promise.all(
+      activeClasses.map((c: any) => apiFetch(`/enrollments/class/${c.id}`, { token }))
+    ),
+    Promise.all(
+      activeClasses.map((c: any) => apiFetch(`/assignments/class/${c.id}`, { token }))
+    ),
+  ]);
 
-  // 1. Fetch enrolled students with profile information
-  let enrollments: any[] = []
-  if (activeClassIds.length > 0) {
-    const { data: classStudents } = await supabase
-      .from('class_students')
-      .select(`
-        class_id,
-        student_id,
-        joined_at,
-        profiles!student_id ( id, full_name, email )
-      `)
-      .in('class_id', activeClassIds)
+  const formattedStudents: any[] = [];
+  activeClasses.forEach((c: any, idx: number) => {
+    const enrolls =
+      enrollmentResults[idx]?.success && Array.isArray(enrollmentResults[idx].data)
+        ? enrollmentResults[idx].data
+        : [];
+    enrolls.forEach((e: any) => {
+      formattedStudents.push({
+        studentId: e.studentId,
+        fullName: e.student?.name || 'Student',
+        email: e.student?.email || '',
+        classId: c.id,
+        className: c.name,
+        joinedAt: e.enrolledAt || e.createdAt,
+      });
+    });
+  });
 
-    enrollments = classStudents || []
-  }
+  const formattedAssignments: any[] = [];
+  const rawAssignments: any[] = [];
+  activeClasses.forEach((c: any, idx: number) => {
+    const list =
+      assignmentResults[idx]?.success && Array.isArray(assignmentResults[idx].data)
+        ? assignmentResults[idx].data
+        : [];
+    list.forEach((a: any) => {
+      rawAssignments.push(a);
+      const mapped = mapAssignmentForClient(a);
+      formattedAssignments.push({
+        id: a.id,
+        classId: c.id,
+        className: c.name,
+        category: mapped.category,
+        title: a.title,
+        trackingType: mapped.tracking_type || a.type,
+        isDaily: true,
+      });
+    });
+  });
 
-  // 2. Fetch assignments across active classes
-  let assignments: any[] = []
-  if (activeClassIds.length > 0) {
-    const { data: fetchedAssignments } = await supabase
-      .from('assignments')
-      .select(`
-        id,
-        class_id,
-        category,
-        title,
-        tracking_type,
-        content,
-        is_daily,
-        classes ( name )
-      `)
-      .in('class_id', activeClassIds)
+  const submissionResults = await Promise.all(
+    rawAssignments.map((a: any) => apiFetch(`/assignments/${a.id}/submissions`, { token }))
+  );
 
-    assignments = fetchedAssignments || []
-  }
-
-  // 3. Fetch progress logs for the last 30 days
-  let progressRecords: any[] = []
-  const assignmentIds = assignments.map(a => a.id)
-  
-  if (assignmentIds.length > 0) {
-    // 30 days ago date string
-    const d30 = new Date()
-    d30.setDate(d30.getDate() - 30)
-    const startDateStr = d30.toISOString().split('T')[0]
-
-    const { data: fetchedProgress } = await supabase
-      .from('student_progress')
-      .select('assignment_id, student_id, tracking_date, completed_value, is_completed, updated_at')
-      .in('assignment_id', assignmentIds)
-      .gte('tracking_date', startDateStr)
-
-    progressRecords = fetchedProgress || []
-  }
-
-  // 4. Fetch attendance records for the last 30 days
-  let attendanceRecords: any[] = []
-  if (activeClassIds.length > 0) {
-    const d30 = new Date()
-    d30.setDate(d30.getDate() - 30)
-    const startDateStr = d30.toISOString().split('T')[0]
-
-    try {
-      const { data: fetchedAtt } = await supabase
-        .from('class_attendance')
-        .select('class_id, student_id, attendance_date, status')
-        .in('class_id', activeClassIds)
-        .gte('attendance_date', startDateStr)
-
-      attendanceRecords = fetchedAtt || []
-    } catch (err) {
-      console.warn("Could not fetch class_attendance:", err)
-    }
-  }
-
-  // Map enrolled students to clean array
-  const formattedStudents = enrollments.map((e: any) => {
-    const classObj = activeClasses.find(c => c.id === e.class_id)
-    return {
-      studentId: e.student_id,
-      fullName: e.profiles?.full_name || 'Student',
-      email: e.profiles?.email || '',
-      classId: e.class_id,
-      className: classObj?.name || 'Class',
-      joinedAt: e.joined_at
-    }
-  })
-
-  // Map assignments to clean array
-  const formattedAssignments = assignments.map((a: any) => ({
-    id: a.id,
-    classId: a.class_id,
-    className: a.classes?.name || 'Class',
-    category: a.category || 'General',
-    title: a.title,
-    trackingType: a.tracking_type,
-    isDaily: a.is_daily !== false
-  }))
+  const progressRecords: any[] = [];
+  rawAssignments.forEach((a: any, idx: number) => {
+    const subs =
+      submissionResults[idx]?.success && Array.isArray(submissionResults[idx].data)
+        ? submissionResults[idx].data
+        : [];
+    subs.forEach((s: any) => {
+      const td = s.trackerData || {};
+      progressRecords.push({
+        student_id: s.studentId,
+        assignment_id: a.id,
+        tracking_date: new Date(s.submittedAt || s.updatedAt || Date.now())
+          .toISOString()
+          .split('T')[0],
+        completed_value: td.prayerMask ?? td.currentCount ?? td.completedValue ?? 0,
+        is_completed: isSubmissionCompleted(a, td),
+      });
+    });
+  });
 
   return (
     <AnalyticsClient
-      teacherName={profile?.full_name || 'Teacher'}
-      classes={activeClasses.map(c => ({ id: c.id, name: c.name, code: c.class_code }))}
+      teacherName={user.name || 'Teacher'}
+      classes={activeClasses.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        code: c.classCode,
+      }))}
       students={formattedStudents}
       assignments={formattedAssignments}
       progressRecords={progressRecords}
-      attendanceRecords={attendanceRecords}
+      attendanceRecords={[]}
     />
-  )
+  );
 }

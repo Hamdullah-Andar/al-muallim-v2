@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import PageHeader from '@/components/ui/PageHeader'
 import React, { useState, useMemo } from 'react'
@@ -207,7 +207,21 @@ export default function AssignmentsClient({
   // Stats calculation
   const totalCount = assignments.length
   const completedCount = assignments.filter(a => isAssignmentCompleted(a)).length
-  const completionRate = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
+  const fractionalProgress = assignments.reduce((sum, a) => {
+    const prog = progressMap[a.id]
+    if (!prog) return sum
+    if (a.type === 'prayer' || a.title?.toLowerCase().includes('prayer')) {
+      const mask = prog.completed_value || 0
+      const prayed = [1, 2, 4, 8, 16].filter((b) => (mask & b) !== 0).length
+      return sum + prayed / 5
+    }
+    const target = a.content?.target || a.target_count || 0
+    if (target > 0) {
+      return sum + Math.min(1, (prog.completed_value || 0) / target)
+    }
+    return sum + (prog.is_completed ? 1 : 0)
+  }, 0)
+  const completionRate = totalCount > 0 ? Math.round((fractionalProgress / totalCount) * 100) : 0
 
   // Pagination calculation
   const totalPages = Math.max(1, Math.ceil(filteredAssignments.length / ITEMS_PER_PAGE))

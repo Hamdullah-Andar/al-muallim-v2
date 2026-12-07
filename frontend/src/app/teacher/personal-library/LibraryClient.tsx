@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 
 import PageHeader from '@/components/ui/PageHeader'
@@ -217,7 +217,7 @@ export default function LibraryClient({
   const ITEMS_PER_PAGE = 6
 
   function handleOpenBook(bookId: string) {
-    router.push(`/student/personal-library/${bookId}`)
+    router.push(`/teacher/personal-library/${bookId}`)
   }
 
   // Modal states

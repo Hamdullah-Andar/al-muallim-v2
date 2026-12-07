@@ -1,33 +1,31 @@
-import { createClient } from '@/utils/supabase/server'
-import { notFound, redirect } from 'next/navigation'
-import { getStudentActivityReport } from '../../actions'
-import StudentReportClient from './StudentReportClient'
+import { notFound, redirect } from 'next/navigation';
+import { getCurrentUser } from '@/utils/auth';
+import { getStudentActivityReport } from '../../actions';
+import StudentReportClient from './StudentReportClient';
 
-export const dynamic = 'force-dynamic'
+export const dynamic = 'force-dynamic';
 
 type Props = {
-  params: Promise<{ id: string; studentId: string }>
-  searchParams: Promise<{ days?: string }>
-}
+  params: Promise<{ id: string; studentId: string }>;
+  searchParams: Promise<{ days?: string }>;
+};
 
 export default async function StudentReportPage({ params, searchParams }: Props) {
-  const { id: classId, studentId } = await params
-  const { days: daysParam } = await searchParams
+  const { id: classId, studentId } = await params;
+  const { days: daysParam } = await searchParams;
+  const daysCount = daysParam === '30' ? 30 : 7;
 
-  const daysCount = daysParam === '30' ? 30 : 7
-
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCurrentUser();
   if (!user) {
-    redirect('/login')
+    redirect('/login');
   }
 
-  let reportData: any = null
+  let reportData: any = null;
   try {
-    reportData = await getStudentActivityReport(classId, studentId, daysCount)
+    reportData = await getStudentActivityReport(classId, studentId, daysCount);
   } catch (err) {
-    console.error('Failed to load report:', err)
-    notFound()
+    console.error('Failed to load report:', err);
+    notFound();
   }
 
   return (
@@ -37,5 +35,5 @@ export default async function StudentReportPage({ params, searchParams }: Props)
       initialDays={daysCount}
       report={reportData}
     />
-  )
+  );
 }

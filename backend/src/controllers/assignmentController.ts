@@ -16,21 +16,21 @@ export const createAssignment = async (req: AuthRequest, res: Response): Promise
       return;
     }
 
-    const isStudent = req.user?.role === 'student';
-    const resolvedClassId = isStudent ? null : classId;
-    const resolvedStudentId = isStudent ? creatorId : null;
+    const isPersonal = req.user?.role === 'student' || !classId;
+    const resolvedClassId = isPersonal ? null : classId;
+    const resolvedStudentId = isPersonal ? creatorId : null;
 
-    if (!title || !dueDate || (!isStudent && !resolvedClassId)) {
+    if (!title || !dueDate || (!isPersonal && !resolvedClassId)) {
       res.status(400).json({
         success: false,
-        message: isStudent
+        message: isPersonal
           ? 'title and dueDate are required'
           : 'title, classId, and dueDate are required',
       });
       return;
     }
 
-    if (!isStudent && resolvedClassId) {
+    if (!isPersonal && resolvedClassId) {
       // Verify class exists
       const classExists = await Class.findByPk(resolvedClassId);
       if (!classExists) {
@@ -48,8 +48,47 @@ export const createAssignment = async (req: AuthRequest, res: Response): Promise
       }
     }
 
+    const normalizedTitle = String(title).trim();
+    const resolvedType = type || 'standard';
+    const scopeWhere = isPersonal
+      ? { classId: null, studentId: resolvedStudentId, isActive: true }
+      : { classId: resolvedClassId, isActive: true };
+
+    // Option A: Allow at most 1 active Daily Prayer tracker per personal space / class
+    if (resolvedType === 'prayer') {
+      const existingPrayer = await Assignment.findOne({
+        where: { ...scopeWhere, type: 'prayer' },
+      });
+      if (existingPrayer) {
+        res.status(409).json({
+          success: false,
+          message: isPersonal
+            ? 'You already have an active Daily Prayers tracker in your Personal Space.'
+            : 'This class already has an active Daily Prayers tracker.',
+        });
+        return;
+      }
+    }
+
+    // Option A: Prevent duplicate active titles (case-insensitive) within the same scope
+    const duplicateTitle = await Assignment.findOne({
+      where: {
+        ...scopeWhere,
+        title: { [Op.iLike]: normalizedTitle },
+      },
+    });
+    if (duplicateTitle) {
+      res.status(409).json({
+        success: false,
+        message: isPersonal
+          ? `A personal habit named "${normalizedTitle}" already exists.`
+          : `An assignment named "${normalizedTitle}" already exists in this class.`,
+      });
+      return;
+    }
+
     const assignment = await Assignment.create({
-      title,
+      title: normalizedTitle,
       description: description || null,
       type: type || 'standard',
       classId: resolvedClassId,

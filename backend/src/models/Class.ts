@@ -9,6 +9,8 @@ export interface ClassAttributes {
   academicYear?: string;
   description?: string | null;
   classTeacherId?: string | null;
+  scheduleDays?: string[] | null;
+  scheduleTime?: string | null;
   isActive: boolean;
   createdAt?: Date;
   updatedAt?: Date;
@@ -17,7 +19,7 @@ export interface ClassAttributes {
 export interface ClassCreationAttributes
   extends Optional<
     ClassAttributes,
-    'id' | 'classCode' | 'gradeLevel' | 'academicYear' | 'description' | 'classTeacherId' | 'isActive'
+    'id' | 'classCode' | 'gradeLevel' | 'academicYear' | 'description' | 'classTeacherId' | 'scheduleDays' | 'scheduleTime' | 'isActive'
   > {}
 
 export class Class
@@ -31,6 +33,8 @@ export class Class
   declare academicYear: string;
   declare description: string | null;
   declare classTeacherId: string | null;
+  declare scheduleDays: string[] | null;
+  declare scheduleTime: string | null;
   declare isActive: boolean;
 
   declare readonly createdAt: Date;
@@ -77,6 +81,15 @@ Class.init(
         key: 'id',
       },
       onDelete: 'SET NULL',
+    },
+    scheduleDays: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      defaultValue: [],
+    },
+    scheduleTime: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
     },
     isActive: {
       type: DataTypes.BOOLEAN,

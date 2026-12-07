@@ -173,11 +173,39 @@ export async function updateMankiratProgress(
 }
 
 /**
- * Sync Library reading progress
+ * Sync Library reading progress (persistent BookProgress + optional linked assignment)
  */
 export async function syncLibraryPortionRead(
-  ..._args: any[]
+  _isQuranBook: boolean,
+  bookId: string,
+  assignmentId?: string | null,
+  bookTitle?: string,
+  portionNumber?: number,
+  _fileUrl?: string
 ) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
+  if (!token) throw new Error('Not authorized');
+
+  const res = await apiFetch('/book-progress/sync', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({
+      bookId,
+      bookTitle: bookTitle || null,
+      portionNumber: portionNumber || 1,
+      assignmentId: assignmentId || null,
+    }),
+  });
+
+  if (!res.success) {
+    throw new Error(res.message || 'Failed to sync reading progress');
+  }
+
   revalidatePath('/student/dashboard');
+  revalidatePath('/student/class-dashboard');
   revalidatePath('/student/library');
+  revalidatePath('/student/personal-library');
+  revalidatePath(`/student/library/${bookId}`);
+  revalidatePath(`/student/personal-library/${bookId}`);
 }

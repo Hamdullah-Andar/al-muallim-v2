@@ -1,7 +1,11 @@
-﻿'use client'
+'use client'
 
 import React, { useState, useEffect } from 'react'
-import { fetchClassDiscussions, createDiscussionPost } from '@/app/actions/discussions'
+import {
+  fetchClassDiscussions,
+  createDiscussionPost,
+  getCurrentDiscussionUserId,
+} from '@/app/actions/discussions'
 import CreatePostModal from './CreatePostModal'
 import DiscussionThread from './DiscussionThread'
 
@@ -22,11 +26,8 @@ export default function DiscussionsTab({ classId, role }: DiscussionsTabProps) {
   const [currentUserId, setCurrentUserId] = useState<string>('')
   
   useEffect(() => {
-    import('@/utils/supabase/client').then(({ createClient }) => {
-      const supabase = createClient()
-      supabase.auth.getUser().then(({ data: { user } }) => {
-        if (user) setCurrentUserId(user.id)
-      })
+    getCurrentDiscussionUserId().then((id) => {
+      if (id) setCurrentUserId(id)
     })
   }, [])
 

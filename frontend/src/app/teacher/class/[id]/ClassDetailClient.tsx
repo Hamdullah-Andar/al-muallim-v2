@@ -4,7 +4,6 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import CreateAssignmentButton from '@/components/CreateAssignmentButton'
 import { uploadClassBook, deleteClassBook, toggleClassActiveStatus, deleteAssignment, updateClassSchedule, removeStudent, restoreStudent } from './actions'
-import { createClient } from '@/utils/supabase/client'
 
 import AttendanceTab from './AttendanceTab'
 import DiscussionsTab from '@/components/discussions/DiscussionsTab'
@@ -96,29 +95,9 @@ export default function ClassDetailClient({ classData, students = [], assignment
     formData.append('classId', classData.id)
 
     try {
-      // Direct client upload to Supabase Storage completely bypasses 1MB server action limits!
       const pdfFile = formData.get('pdfFile') as File | null
       if (pdfFile && pdfFile.size > 0 && pdfFile.name && pdfFile.name !== 'undefined') {
-        const supabase = createClient()
-        const fileName = `class_${classData.id}/${Date.now()}_${pdfFile.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`
-        const { data: uploadData, error: storageError } = await supabase.storage
-          .from('library-pdfs')
-          .upload(fileName, pdfFile, {
-            cacheControl: '3600',
-            upsert: true
-          })
-
-        if (storageError) {
-          throw new Error(`Could not upload PDF file to storage: ${storageError.message}. Make sure you created a public storage bucket named 'library-pdfs' in Supabase.`)
-        }
-
-        if (uploadData) {
-          const { data: { publicUrl } } = supabase.storage
-            .from('library-pdfs')
-            .getPublicUrl(fileName)
-          formData.set('fileUrl', publicUrl)
-          formData.delete('pdfFile') // Remove file so Server Action payload is < 1 KB
-        }
+        throw new Error('Direct PDF file uploads are not yet supported on Express. Please provide an external link or URL instead.')
       }
 
       await uploadClassBook(formData)

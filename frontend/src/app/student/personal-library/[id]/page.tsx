@@ -1,84 +1,77 @@
-import { createClient } from '@/utils/supabase/server'
-import { redirect } from 'next/navigation'
-import BookDetailClient from './BookDetailClient'
+import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { getCurrentUser } from '@/utils/auth';
+import { apiFetch } from '@/utils/api';
+import BookDetailClient from './BookDetailClient';
 
-export const dynamic = 'force-dynamic'
+export const dynamic = 'force-dynamic';
 
 export default async function StudentBookDetailPage({
   params,
-  searchParams
+  searchParams,
 }: {
-  params: Promise<{ id: string }> | { id: string }
-  searchParams?: Promise<{ [key: string]: string | string[] | undefined }> | { [key: string]: string | string[] | undefined }
+  params: Promise<{ id: string }> | { id: string };
+  searchParams?:
+    | Promise<{ [key: string]: string | string[] | undefined }>
+    | { [key: string]: string | string[] | undefined };
 }) {
-  const resolvedParams = 'then' in params ? await params : params
-  const { id } = resolvedParams
+  const resolvedParams = 'then' in params ? await params : params;
+  const { id } = resolvedParams;
 
-  const resolvedSearchParams = searchParams ? ('then' in searchParams ? await searchParams : searchParams) : {}
-  const assignmentId = typeof resolvedSearchParams?.assignmentId === 'string' ? resolvedSearchParams.assignmentId : null
-  const startRoba = typeof resolvedSearchParams?.startRoba === 'string' && !isNaN(Number(resolvedSearchParams.startRoba)) ? Number(resolvedSearchParams.startRoba) : null
+  const resolvedSearchParams = searchParams
+    ? 'then' in searchParams
+      ? await searchParams
+      : searchParams
+    : {};
+  const assignmentId =
+    typeof resolvedSearchParams?.assignmentId === 'string'
+      ? resolvedSearchParams.assignmentId
+      : null;
+  const queryStartRoba =
+    typeof resolvedSearchParams?.startRoba === 'string' &&
+    !Number.isNaN(Number(resolvedSearchParams.startRoba))
+      ? Number(resolvedSearchParams.startRoba)
+      : null;
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
+  const user = await getCurrentUser();
   if (!user) {
-    redirect('/login')
+    redirect('/login');
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .single()
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
 
-  // Try fetching dynamic book if stored in books table
-  let initialBookData = null
-  try {
-    const { data: dbBook } = await supabase
-      .from('books')
-      .select('*')
-      .eq('id', id)
-      .single()
-    if (dbBook) {
-      initialBookData = dbBook
-    }
-  } catch (err) {
-    console.warn('Could not fetch book from books table by ID:', err)
-  }
+  const [bookProgRes, assignmentsRes] = await Promise.all([
+    apiFetch(`/book-progress/${encodeURIComponent(id)}`, { token }),
+    assignmentId
+      ? apiFetch(`/assignments/student/${user.id}?scope=personal`, { token })
+      : Promise.resolve({ success: false, data: [] } as any),
+  ]);
 
-  let initialLoggedPortionsToday = 0
+  const savedProgress = bookProgRes.success ? (bookProgRes.data as any) : null;
+  const startRoba = queryStartRoba ?? savedProgress?.currentPortion ?? null;
+
+  let initialLoggedPortionsToday = 0;
   if (assignmentId) {
-    const todayStr = new Date().toISOString().split('T')[0]
-    try {
-      const { data: prog } = await supabase
-        .from('student_progress')
-        .select('completed_value')
-        .eq('assignment_id', assignmentId)
-        .eq('student_id', user.id)
-        .eq('tracking_date', todayStr)
-        .single()
-        
-      if (prog) {
-        initialLoggedPortionsToday = prog.completed_value || 0
-      }
-    } catch (err) {
-      console.warn('Could not fetch today progress:', err)
+    const matched = (assignmentsRes.data || []).find((a: any) => a.id === assignmentId);
+    initialLoggedPortionsToday = matched?.submissions?.[0]?.trackerData?.completedValue || 0;
+  } else if (savedProgress?.lastReadAt) {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    if (new Date(savedProgress.lastReadAt) >= startOfToday) {
+      initialLoggedPortionsToday = 1;
     }
-  } else {
-    // If no assignment ID, check book_progress table just to see if it was touched today?
-    // The previous implementation didn't have independent daily tracking without an assignment.
-    // For now, we will leave it as 0, or just rely on the assignments.
   }
 
   return (
     <BookDetailClient
       bookId={id}
       user={user}
-      profile={profile}
+      profile={{ id: user.id, full_name: user.name, email: user.email }}
       initialAssignmentId={assignmentId}
       initialStartRoba={startRoba}
-      initialBookData={initialBookData}
+      initialBookData={null}
       initialLoggedPortionsToday={initialLoggedPortionsToday}
     />
-  )
+  );
 }

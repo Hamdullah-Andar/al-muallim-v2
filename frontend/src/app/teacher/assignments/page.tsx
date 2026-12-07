@@ -1,66 +1,53 @@
-import { createClient } from '@/utils/supabase/server'
-import { redirect } from 'next/navigation'
-import AssignmentsListClient from './AssignmentsListClient'
+import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { getCurrentUser } from '@/utils/auth';
+import { apiFetch } from '@/utils/api';
+import { mapAssignmentForClient } from '@/utils/studentData';
+import AssignmentsListClient from './AssignmentsListClient';
 
-export const dynamic = 'force-dynamic'
+export const dynamic = 'force-dynamic';
 
 export default async function TeacherAssignmentsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
+  const user = await getCurrentUser();
   if (!user) {
-    redirect('/login')
+    redirect('/login');
   }
 
-  // Fetch all classes owned by teacher
-  const { data: classes } = await supabase
-    .from('classes')
-    .select('id, name, is_active')
-    .eq('teacher_id', user.id)
-    .order('created_at', { ascending: false })
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
 
-  const classIds = classes?.map(c => c.id) || []
+  const classesRes = await apiFetch(`/classes?teacherId=${user.id}`, { token });
+  const classes: any[] =
+    classesRes.success && Array.isArray(classesRes.data) ? classesRes.data : [];
 
-  // Fetch all assignments across those classes
-  let assignments: any[] = []
-  if (classIds.length > 0) {
-    const { data: fetchedAssignments } = await supabase
-      .from('assignments')
-      .select(`
-        id,
-        class_id,
-        category,
-        title,
-        tracking_type,
-        content,
-        is_daily,
-        created_at,
-        classes (
-          name
-        )
-      `)
-      .in('class_id', classIds)
-      .order('created_at', { ascending: false })
+  const assignmentResponses = await Promise.all(
+    classes.map((c: any) => apiFetch(`/assignments/class/${c.id}`, { token }))
+  );
 
-    assignments = fetchedAssignments || []
-  }
-
-  // Fetch all books for reading source select
-  let books: any[] = []
-  if (classIds.length > 0) {
-    const { data: fetchedBooks } = await supabase
-      .from('books')
-      .select('id, title, category, class_id')
-      .in('class_id', classIds)
-    
-    books = fetchedBooks || []
-  }
+  const assignments: any[] = [];
+  classes.forEach((c: any, idx: number) => {
+    const list =
+      assignmentResponses[idx]?.success && Array.isArray(assignmentResponses[idx].data)
+        ? assignmentResponses[idx].data
+        : [];
+    list.forEach((a: any) => {
+      assignments.push({
+        ...mapAssignmentForClient(a),
+        is_daily: true,
+        classes: { name: c.name },
+      });
+    });
+  });
 
   return (
-    <AssignmentsListClient 
+    <AssignmentsListClient
       initialAssignments={assignments}
-      classes={classes || []}
-      books={books}
+      classes={classes.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        is_active: c.isActive !== false,
+      }))}
+      books={[]}
     />
-  )
+  );
 }

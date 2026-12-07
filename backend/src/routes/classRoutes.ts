@@ -16,8 +16,8 @@ router.use(protect as any);
 router.get('/', getClasses);
 router.get('/:id', getClassById);
 
-// Create class: Admin only!
-router.post('/', authorize('admin') as any, createClass);
+// Create class: Admin or Teacher!
+router.post('/', authorize('admin', 'teacher') as any, createClass);
 
 // Create section: Admin or Teacher
 router.post('/:classId/sections', authorize('admin', 'teacher') as any, createSection);

@@ -1,12 +1,16 @@
 import { Request, Response } from 'express';
-import { Class, Section, User } from '../models';
+import { Class, Enrollment, Section, User } from '../models';
 
 // @desc    Create a new class
 // @route   POST /api/classes
-// @access  Private (Admin only)
+// @access  Private (Admin or Teacher)
 export const createClass = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, gradeLevel, description, classTeacherId, academicYear, capacity } = req.body;
+    const { name, gradeLevel, description, classTeacherId, academicYear, scheduleDays, scheduleTime } = req.body;
+    const authUser = (req as any).user;
+    const authRole = authUser?.get ? authUser.get('role') : authUser?.role;
+    const authId = authUser?.get ? authUser.get('id') : authUser?.id;
+    const resolvedTeacherId = classTeacherId || (authRole === 'teacher' ? authId : null);
 
     if (!name) {
       res.status(400).json({ error: 'Class name is required' });
@@ -14,23 +18,24 @@ export const createClass = async (req: Request, res: Response): Promise<void> =>
     }
 
     // 1. Prevent duplicate class in the same academic year
+    const resolvedAcademicYear = academicYear || '2026-2027';
     const existingClass = await Class.findOne({
       where: {
         name,
-        academicYear: academicYear || null,
+        academicYear: resolvedAcademicYear,
       },
     });
 
     if (existingClass) {
       res.status(409).json({
-        error: `A class named '${name}' already exists for academic year '${academicYear || 'current'}'`,
+        error: `A class named '${name}' already exists for academic year '${resolvedAcademicYear}'`,
       });
       return;
     }
 
-    // 2. If a classTeacherId is provided, verify they exist and have 'teacher' role
-    if (classTeacherId) {
-      const teacher = await User.findByPk(classTeacherId);
+    // 2. If a teacher ID is resolved, verify they exist and have 'teacher' or 'admin' role
+    if (resolvedTeacherId) {
+      const teacher = await User.findByPk(resolvedTeacherId);
       if (!teacher) {
         res.status(404).json({ error: 'Assigned teacher not found' });
         return;
@@ -45,8 +50,10 @@ export const createClass = async (req: Request, res: Response): Promise<void> =>
       name,
       gradeLevel: gradeLevel || null,
       description: description || null,
-      classTeacherId: classTeacherId || null,
-      academicYear: academicYear || '2026-2027',
+      classTeacherId: resolvedTeacherId,
+      scheduleDays: Array.isArray(scheduleDays) ? scheduleDays : [],
+      scheduleTime: scheduleTime || null,
+      academicYear: resolvedAcademicYear,
       isActive: true,
     });
 
@@ -63,12 +70,19 @@ export const createClass = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
-// @desc    Get all classes (with nested sections & teacher)
+// @desc    Get all classes (with nested sections, teacher & active enrollment count)
 // @route   GET /api/classes
 // @access  Private (Any authenticated user)
 export const getClasses = async (req: Request, res: Response): Promise<void> => {
   try {
+    const { teacherId } = req.query;
+    const whereClause: any = {};
+    if (typeof teacherId === 'string' && teacherId.trim() !== '') {
+      whereClause.classTeacherId = teacherId;
+    }
+
     const classes = await Class.findAll({
+      where: whereClause,
       include: [
         {
           model: Section,
@@ -80,6 +94,13 @@ export const getClasses = async (req: Request, res: Response): Promise<void> => 
           model: User,
           as: 'teacher',
           attributes: ['id', 'name', 'email', 'avatar'],
+        },
+        {
+          model: Enrollment,
+          as: 'enrollments',
+          where: { status: 'active' },
+          attributes: ['id', 'studentId'],
+          required: false,
         },
       ],
       order: [['createdAt', 'DESC']],

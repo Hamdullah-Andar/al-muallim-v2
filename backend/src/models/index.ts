@@ -16,6 +16,7 @@ import Option from './Option';
 import DiscussionThread from './DiscussionThread';
 import DiscussionReply from './DiscussionReply';
 import Notification from './Notification';
+import BookProgress from './BookProgress';
 
 // ==========================================
 // 1. User (Teacher) <-> Class Relationships
@@ -451,6 +452,19 @@ Notification.belongsTo(User, {
   as: 'user',
 });
 
+// ==========================================
+// 20. BookProgress Relationships
+// ==========================================
+User.hasMany(BookProgress, {
+  foreignKey: 'studentId',
+  as: 'bookProgress',
+  onDelete: 'CASCADE',
+});
+BookProgress.belongsTo(User, {
+  foreignKey: 'studentId',
+  as: 'student',
+});
+
 // Export all models together + sequelize
 export {
   sequelize,
@@ -471,4 +485,5 @@ export {
   DiscussionThread,
   DiscussionReply,
   Notification,
+  BookProgress,
 };
