@@ -12,12 +12,12 @@ import DiscussionThread from './DiscussionThread'
 interface DiscussionsTabProps {
   classId: string
   role: 'teacher' | 'student'
-  
+  readOnly?: boolean
 }
 
 type TabType = 'all' | 'announcements' | 'discussions'
 
-export default function DiscussionsTab({ classId, role }: DiscussionsTabProps) {
+export default function DiscussionsTab({ classId, role, readOnly = false }: DiscussionsTabProps) {
   const [activeTab, setActiveTab] = useState<TabType>('all')
   const [posts, setPosts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -81,6 +81,7 @@ export default function DiscussionsTab({ classId, role }: DiscussionsTabProps) {
           classId={classId} 
           role={role} 
           currentUserId={currentUserId}
+          readOnly={readOnly}
           onBack={() => setSelectedPostId(null)} 
         />
       </div>
@@ -114,13 +115,15 @@ export default function DiscussionsTab({ classId, role }: DiscussionsTabProps) {
         </div>
 
         {/* Action Button */}
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-[#092B2B] hover:bg-[#114040] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 shrink-0"
-        >
+        {!readOnly && (
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="bg-[#092B2B] hover:bg-[#114040] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 shrink-0"
+          >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
           {role === 'teacher' ? 'New Post' : 'Start Discussion'}
         </button>
+        )}
       </div>
 
       {/* Content Area */}

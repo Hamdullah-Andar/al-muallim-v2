@@ -313,29 +313,29 @@ export default async function ClassDashboard() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {joinedClasses.map((c: any, index: number) => {
+            {joinedClasses.map((c: any) => {
               const isLatest = latestClass?.id === c.id;
-              const imageUrl =
-                index % 2 === 0
-                  ? 'https://images.unsplash.com/photo-1609599006353-e629aaab31ce?auto=format&fit=crop&q=80&w=800'
-                  : 'https://images.unsplash.com/photo-1585036156171-384164a8c675?auto=format&fit=crop&q=80&w=800';
+              const isArchived = c.isActive === false;
 
               return (
                 <div
                   key={c.id}
-                  className="bg-white dark:bg-black/40 rounded-[24px] border border-black/5 dark:border-white/5 shadow-sm overflow-hidden flex flex-col group hover:shadow-md transition-all h-[320px]"
+                  className={`bg-white dark:bg-black/40 rounded-[24px] border border-black/5 dark:border-white/5 shadow-sm overflow-hidden flex flex-col group hover:shadow-md transition-all h-[320px] ${isArchived ? 'opacity-85' : ''}`}
                 >
-                  <div className="h-40 relative overflow-hidden bg-gray-100">
-                    <img
-                      src={imageUrl}
-                      alt="Class cover"
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                  <div className="h-40 relative overflow-hidden bg-gradient-to-br from-[#234343] to-[#092B2B] flex items-center justify-center">
+                    <span className="text-white/90 font-bold text-xl tracking-tight px-4 text-center line-clamp-1">
+                      {c.category || 'Quranic Studies'}
+                    </span>
                     <div className="absolute bottom-4 left-4 flex gap-2">
-                      <span className="bg-[#bdf3df] text-[#0a6c4c] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
-                        {isLatest ? 'Active Focus' : c.isActive === false ? 'Archived' : 'Enrolled'}
-                      </span>
+                      {isArchived ? (
+                        <span className="bg-amber-500/90 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                          🔒 Archived / Closed
+                        </span>
+                      ) : (
+                        <span className="bg-[#bdf3df] text-[#0a6c4c] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                          {isLatest ? 'Active Focus' : 'Enrolled'}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -357,7 +357,7 @@ export default async function ClassDashboard() {
                         href={`/student/class/${c.id}`}
                         className="text-xs font-bold text-gray-900 dark:text-white group-hover:text-primary-600 transition-colors flex items-center gap-1"
                       >
-                        Enter Class
+                        {isArchived ? 'View Closed Class' : 'Enter Class'}
                         <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" />
                         </svg>

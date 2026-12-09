@@ -34,6 +34,7 @@ export default function ClassDetailClient({
 }) {
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
+  const isArchived = classData.isActive === false
   
   // State for optimistic UI
   const [progressState, setProgressState] = useState(initialProgress)
@@ -99,7 +100,7 @@ export default function ClassDetailClient({
     .length
 
   const handlePrayerToggle = (prayerName: string) => {
-    if (!prayerAssignment) return
+    if (isArchived || !prayerAssignment) return
     if (!isPrayerTimeAllowed(prayerName)) {
       alert(`It is not time for ${prayerName} yet.`)
       return
@@ -141,7 +142,7 @@ export default function ClassDetailClient({
   }
 
   const handleLogZikr = () => {
-    if (!selectedZikrId || !zikrCount) return
+    if (isArchived || !selectedZikrId || !zikrCount) return
     
     const count = Number(zikrCount)
     const dateStr = zikrDate.split('T')[0]
@@ -166,7 +167,7 @@ export default function ClassDetailClient({
   }
 
   const handleLogExtraReading = () => {
-    if (!selectedReadingId || !readingExtraCount) return
+    if (isArchived || !selectedReadingId || !readingExtraCount) return
     const count = Number(readingExtraCount)
     const dateStr = readingDate.split('T')[0]
 
@@ -212,10 +213,22 @@ export default function ClassDetailClient({
 
         {/* Title Section */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold font-arabic text-[#092B2B] dark:text-white mb-2">{classData.name}</h1>
+          <div className="flex flex-wrap items-center gap-3 mb-2">
+            <h1 className="text-4xl font-bold font-arabic text-[#092B2B] dark:text-white">{classData.name}</h1>
+            {isArchived && (
+              <span className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+                🔒 Archived • Read-Only
+              </span>
+            )}
+          </div>
           <p className="opacity-70 font-medium">
             {classData.teacher?.full_name || 'Teacher'} • {classData.description || 'Course'}
           </p>
+          {isArchived && (
+            <div className="mt-4 px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 text-amber-900 dark:text-amber-200 text-sm font-medium">
+              This class is archived. You can view your past progress and completed work, but adding or editing records is disabled.
+            </div>
+          )}
         </div>
 
         {/* Banner */}
@@ -331,11 +344,12 @@ export default function ClassDetailClient({
                       return (
                         <button 
                           key={prayerName} 
+                          disabled={isArchived}
                           onClick={() => handlePrayerToggle(prayerName)}
                           className={`w-full flex items-center justify-between p-4 rounded-2xl transition-all border-2 ${
                             completed 
                               ? 'bg-[#f0f9f5] border-[#bdf3df]/50 dark:bg-emerald-900/10 dark:border-emerald-500/20' 
-                              : allowed 
+                              : allowed && !isArchived
                                 ? 'bg-[#fbfbfb] border-transparent hover:border-black/5 dark:bg-white/5 dark:hover:border-white/10'
                                 : 'bg-gray-50 border-transparent opacity-50 cursor-not-allowed dark:bg-white/5'
                           }`}
@@ -372,7 +386,7 @@ export default function ClassDetailClient({
                       </div>
                       <span className="text-[11px] font-black tracking-widest text-[#092B2B] dark:text-emerald-400 uppercase">CURRENT READING</span>
                     </div>
-                    {readingAssignments.length > 0 && (
+                    {!isArchived && readingAssignments.length > 0 && (
                       <button
                         type="button"
                         onClick={() => {
@@ -519,7 +533,7 @@ export default function ClassDetailClient({
                   })}
                 </div>
 
-                {zikrAssignments.length > 0 && (
+                {!isArchived && zikrAssignments.length > 0 && (
                   <button 
                     type="button"
                     onClick={() => setIsZikrModalOpen(true)}
@@ -543,7 +557,7 @@ export default function ClassDetailClient({
               </div>
               <div className="flex-1 overflow-hidden relative">
                  <div className="absolute inset-0 overflow-y-auto custom-scrollbar p-2">
-                   <DiscussionsTab classId={classData.id} role="student" />
+                   <DiscussionsTab classId={classData.id} role="student" readOnly={isArchived} />
                  </div>
               </div>
             </div>

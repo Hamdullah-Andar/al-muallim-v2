@@ -4,6 +4,9 @@ import {
   getPendingTeachers,
   approveTeacherAccount,
   toggleUserActiveStatus,
+  toggleAssignmentStatus,
+  deleteAssignmentAdmin,
+  toggleClassStatusAdmin,
 } from '../controllers/adminController';
 import { protect, authorize } from '../middleware/authMiddleware';
 
@@ -16,5 +19,8 @@ router.get('/overview', getAdminOverview as any);
 router.get('/users/pending-teachers', getPendingTeachers as any);
 router.patch('/users/:id/approve', approveTeacherAccount as any);
 router.patch('/users/:id/status', toggleUserActiveStatus as any);
+router.patch('/assignments/:id/status', toggleAssignmentStatus as any);
+router.delete('/assignments/:id', deleteAssignmentAdmin as any);
+router.patch('/classes/:id/status', toggleClassStatusAdmin as any);
 
 export default router;

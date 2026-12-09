@@ -1,6 +1,6 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
-import { Assignment, Class, Enrollment, User } from '../models';
+import { Assignment, Class, Enrollment, Submission, User } from '../models';
 import { sendNotification } from './notificationController';
 
 /**
@@ -248,6 +248,131 @@ export const toggleUserActiveStatus = async (
     res.status(500).json({
       success: false,
       message: 'Failed to update user status',
+    });
+  }
+};
+
+/**
+ * PATCH /api/admin/assignments/:id/status
+ * Archive or restore an assignment
+ */
+export const toggleAssignmentStatus = async (
+  req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { isActive } = req.body ?? {};
+
+    if (typeof id !== 'string') {
+      res.status(400).json({ success: false, message: 'Invalid assignment ID' });
+      return;
+    }
+
+    const assignment = await Assignment.findByPk(id);
+    if (!assignment) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    const nextActive =
+      isActive !== undefined ? Boolean(isActive) : !assignment.get('isActive');
+    await assignment.update({ isActive: nextActive });
+
+    res.status(200).json({
+      success: true,
+      message: `Assignment "${assignment.get('title')}" ${nextActive ? 'restored' : 'archived'}.`,
+      data: {
+        id: assignment.get('id'),
+        isActive: assignment.get('isActive'),
+      },
+    });
+  } catch (error) {
+    console.error('Error toggling assignment status:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update assignment status',
+    });
+  }
+};
+
+/**
+ * DELETE /api/admin/assignments/:id
+ * Permanently delete an assignment
+ */
+export const deleteAssignmentAdmin = async (
+  req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    if (typeof id !== 'string') {
+      res.status(400).json({ success: false, message: 'Invalid assignment ID' });
+      return;
+    }
+
+    const assignment = await Assignment.findByPk(id);
+    if (!assignment) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    const title = assignment.get('title');
+    await Submission.destroy({ where: { assignmentId: id } });
+    await assignment.destroy();
+
+    res.status(200).json({
+      success: true,
+      message: `Assignment "${title}" deleted permanently.`,
+    });
+  } catch (error) {
+    console.error('Error deleting assignment:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete assignment',
+    });
+  }
+};
+
+/**
+ * PATCH /api/admin/classes/:id/status
+ * Archive or reopen a classroom
+ */
+export const toggleClassStatusAdmin = async (
+  req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { isActive } = req.body ?? {};
+    if (typeof id !== 'string') {
+      res.status(400).json({ success: false, message: 'Invalid class ID' });
+      return;
+    }
+
+    const targetClass = await Class.findByPk(id);
+    if (!targetClass) {
+      res.status(404).json({ success: false, message: 'Classroom not found' });
+      return;
+    }
+
+    const nextActive =
+      isActive !== undefined ? Boolean(isActive) : !targetClass.get('isActive');
+    await targetClass.update({ isActive: nextActive });
+
+    res.status(200).json({
+      success: true,
+      message: `Classroom "${targetClass.get('name')}" ${nextActive ? 'reopened' : 'archived'}.`,
+      data: {
+        id: targetClass.get('id'),
+        isActive: targetClass.get('isActive'),
+      },
+    });
+  } catch (error) {
+    console.error('Error toggling class status:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update classroom status',
     });
   }
 };

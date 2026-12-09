@@ -210,6 +210,18 @@ export const submitAssignment = async (req: AuthRequest, res: Response): Promise
       return;
     }
 
+    const parentClassId = assignment.get('classId') as string | null;
+    if (parentClassId) {
+      const parentClass = await Class.findByPk(parentClassId, { attributes: ['id', 'isActive'] });
+      if (parentClass && parentClass.get('isActive') === false) {
+        res.status(403).json({
+          success: false,
+          message: 'This class is archived and read-only. New submissions are disabled.',
+        });
+        return;
+      }
+    }
+
     // Check if submission is late
     const now = new Date();
     const startOfToday = new Date();

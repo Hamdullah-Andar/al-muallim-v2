@@ -3,7 +3,13 @@
 import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { approveTeacher, toggleUserStatus } from './actions';
+import {
+  approveTeacher,
+  toggleUserStatus,
+  toggleAssignmentActiveAdmin,
+  deleteAssignmentAdminAction,
+  toggleClassActiveAdmin,
+} from './actions';
 
 interface AdminDashboardClientProps {
   adminName: string;
@@ -32,6 +38,7 @@ export default function AdminDashboardClient({
     stats.pendingTeachersCount > 0 ? 'approvals' : 'users'
   );
   const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'teacher' | 'admin'>('all');
+  const [assignmentScopeFilter, setAssignmentScopeFilter] = useState<'all' | 'class' | 'personal'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -73,6 +80,52 @@ export default function AdminDashboardClient({
       }
     });
   };
+
+  const handleToggleAssignment = (assignmentId: string, nextActive: boolean) => {
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const res = await toggleAssignmentActiveAdmin(assignmentId, nextActive);
+        setFeedback(res.message || 'Updated assignment status.');
+        router.refresh();
+      } catch (err: any) {
+        setFeedback(err.message || 'Failed to update assignment.');
+      }
+    });
+  };
+
+  const handleDeleteAssignment = (assignmentId: string, title: string) => {
+    if (!confirm(`Permanently delete "${title}"? This cannot be undone.`)) return;
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const res = await deleteAssignmentAdminAction(assignmentId);
+        setFeedback(res.message || 'Deleted assignment.');
+        router.refresh();
+      } catch (err: any) {
+        setFeedback(err.message || 'Failed to delete assignment.');
+      }
+    });
+  };
+
+  const handleToggleClass = (classId: string, nextActive: boolean) => {
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        const res = await toggleClassActiveAdmin(classId, nextActive);
+        setFeedback(res.message || 'Updated classroom status.');
+        router.refresh();
+      } catch (err: any) {
+        setFeedback(err.message || 'Failed to update classroom.');
+      }
+    });
+  };
+
+  const filteredAssignments = assignments.filter((a) => {
+    if (assignmentScopeFilter === 'class') return Boolean(a.classId);
+    if (assignmentScopeFilter === 'personal') return !a.classId;
+    return true;
+  });
 
   return (
     <div className="max-w-7xl mx-auto p-6 md:p-10 font-sans">
@@ -381,12 +434,21 @@ export default function AdminDashboardClient({
                     ? `${c.scheduleDays.join(', ')}${c.scheduleTime ? ` • ${c.scheduleTime}` : ''}`
                     : 'Schedule not set'}
                 </span>
-                <Link
-                  href={`/teacher/class/${c.id}`}
-                  className="text-xs font-bold text-[#0a6c4c] hover:underline"
-                >
-                  Open →
-                </Link>
+                <div className="flex items-center gap-3">
+                  <button
+                    disabled={isPending}
+                    onClick={() => handleToggleClass(c.id, !c.isActive)}
+                    className="text-xs font-bold text-gray-500 hover:text-gray-800"
+                  >
+                    {c.isActive ? 'Archive' : 'Reopen'}
+                  </button>
+                  <Link
+                    href={`/teacher/class/${c.id}`}
+                    className="text-xs font-bold text-[#0a6c4c] hover:underline"
+                  >
+                    Open →
+                  </Link>
+                </div>
               </div>
             </div>
           ))}
@@ -396,28 +458,80 @@ export default function AdminDashboardClient({
       {/* Tab 4: Assignments */}
       {activeTab === 'assignments' && (
         <div className="bg-white dark:bg-black/40 rounded-2xl border border-black/5 dark:border-white/10 shadow-sm overflow-hidden">
+          <div className="p-4 border-b border-gray-100 dark:border-white/10 flex flex-wrap gap-2 justify-between items-center">
+            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+              Filter by Scope
+            </span>
+            <div className="flex gap-2">
+              {([
+                { key: 'all', label: 'All' },
+                { key: 'class', label: 'Class Assignments' },
+                { key: 'personal', label: 'Personal Habits' },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.key}
+                  onClick={() => setAssignmentScopeFilter(opt.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                    assignmentScopeFilter === opt.key
+                      ? 'bg-[#092B2B] text-white'
+                      : 'bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-300'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 dark:bg-white/5 text-[11px] uppercase text-gray-500 font-bold">
                 <tr>
                   <th className="px-5 py-3">Title</th>
                   <th className="px-5 py-3">Scope / Class</th>
-                  <th className="px-5 py-3">Type</th>
+                  <th className="px-5 py-3">Status</th>
                   <th className="px-5 py-3">Creator</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-white/5">
-                {assignments.map((a) => (
+                {filteredAssignments.map((a) => (
                   <tr key={a.id}>
-                    <td className="px-5 py-3.5 font-bold text-gray-900 dark:text-white">
-                      {a.title}
+                    <td className="px-5 py-3.5">
+                      <p className="font-bold text-gray-900 dark:text-white">{a.title}</p>
+                      <p className="text-[11px] text-gray-400 capitalize">{a.type}</p>
                     </td>
                     <td className="px-5 py-3.5 text-gray-600 dark:text-gray-300">
                       {a.class?.name || 'Personal Habit'}
                     </td>
-                    <td className="px-5 py-3.5 capitalize">{a.type}</td>
+                    <td className="px-5 py-3.5">
+                      <span
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                          a.isActive !== false
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {a.isActive !== false ? 'Active' : 'Archived'}
+                      </span>
+                    </td>
                     <td className="px-5 py-3.5 text-gray-500">
                       {a.creator?.name || 'User'}
+                    </td>
+                    <td className="px-5 py-3.5 text-right space-x-2">
+                      <button
+                        disabled={isPending}
+                        onClick={() => handleToggleAssignment(a.id, a.isActive === false)}
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      >
+                        {a.isActive !== false ? 'Archive' : 'Restore'}
+                      </button>
+                      <button
+                        disabled={isPending}
+                        onClick={() => handleDeleteAssignment(a.id, a.title)}
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-700 hover:bg-red-100"
+                      >
+                        Delete
+                      </button>
                     </td>
                   </tr>
                 ))}

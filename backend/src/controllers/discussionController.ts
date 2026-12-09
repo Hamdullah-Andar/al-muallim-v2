@@ -1,6 +1,7 @@
-﻿import { Response } from 'express';
+import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import {
+  Class,
   DiscussionThread,
   DiscussionReply,
   User,
@@ -29,6 +30,17 @@ export const createThread = async (
         message: 'Title and content are required',
       });
       return;
+    }
+
+    if (classId) {
+      const parentClass = await Class.findByPk(classId, { attributes: ['id', 'isActive'] });
+      if (parentClass && parentClass.get('isActive') === false) {
+        res.status(403).json({
+          success: false,
+          message: 'This class is archived and read-only. New discussions are disabled.',
+        });
+        return;
+      }
     }
 
     // Only teachers or admins can pin a thread on creation
@@ -244,6 +256,17 @@ export const replyToThread = async (
         message: 'This discussion thread has been locked by a teacher/admin',
       });
       return;
+    }
+
+    if (thread.classId) {
+      const parentClass = await Class.findByPk(thread.classId, { attributes: ['id', 'isActive'] });
+      if (parentClass && parentClass.get('isActive') === false) {
+        res.status(403).json({
+          success: false,
+          message: 'This class is archived and read-only. Replies are disabled.',
+        });
+        return;
+      }
     }
 
     const reply = await DiscussionReply.create({

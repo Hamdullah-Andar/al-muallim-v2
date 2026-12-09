@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import PageHeader from '@/components/ui/PageHeader'
 
@@ -137,7 +137,7 @@ export default function ClassesClient({
                   </span>
                   {item.isActive === false && (
                     <span className="bg-amber-500/90 backdrop-blur-sm text-white text-[10px] font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-full flex items-center gap-1">
-                      ðŸ”’ Archived / Closed
+                      🔒 Archived / Closed
                     </span>
                   )}
                </div>

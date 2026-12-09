@@ -37,6 +37,15 @@ export async function apiFetch<T = any>(
       headers: resolvedHeaders,
     });
 
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      const text = await res.text();
+      return {
+        success: false,
+        message: `Server returned ${res.status} (${res.statusText}): ${text.slice(0, 120)}`,
+      };
+    }
+
     const data = await res.json();
     return data;
   } catch (err) {
