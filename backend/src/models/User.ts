@@ -11,13 +11,32 @@ export interface UserAttributes {
   avatar?: string | null;
   phone?: string | null;
   isActive: boolean;
+  isEmailVerified: boolean;
+  isApproved: boolean;
+  emailVerificationToken?: string | null;
+  emailVerificationExpires?: Date | null;
+  passwordResetToken?: string | null;
+  passwordResetExpires?: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
 // 2. Define which attributes are optional when creating a new user (id is auto-generated)
 export interface UserCreationAttributes
-  extends Optional<UserAttributes, 'id' | 'role' | 'isActive' | 'avatar' | 'phone'> {}
+  extends Optional<
+    UserAttributes,
+    | 'id'
+    | 'role'
+    | 'isActive'
+    | 'isEmailVerified'
+    | 'isApproved'
+    | 'emailVerificationToken'
+    | 'emailVerificationExpires'
+    | 'passwordResetToken'
+    | 'passwordResetExpires'
+    | 'avatar'
+    | 'phone'
+  > {}
 
 // 3. Define the User Model class
 export class User
@@ -32,6 +51,12 @@ export class User
   declare avatar: string | null;
   declare phone: string | null;
   declare isActive: boolean;
+  declare isEmailVerified: boolean;
+  declare isApproved: boolean;
+  declare emailVerificationToken: string | null;
+  declare emailVerificationExpires: Date | null;
+  declare passwordResetToken: string | null;
+  declare passwordResetExpires: Date | null;
 
   // Timestamps
   declare readonly createdAt: Date;
@@ -79,6 +104,32 @@ User.init(
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true,
+    },
+    isEmailVerified: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    isApproved: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+    },
+    emailVerificationToken: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
+    emailVerificationExpires: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    passwordResetToken: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
+    passwordResetExpires: {
+      type: DataTypes.DATE,
+      allowNull: true,
     },
   },
   {

@@ -64,15 +64,38 @@ export const protect = async (
 // 3. Role-Based Authorization Middleware (Factory function)
 export const authorize = (...roles: string[]) => {
   return (req: AuthRequest, res: Response, next: NextFunction): void => {
-    // Ensure req.user was already populated by protect()
-    if (!req.user || !roles.includes(req.user.role)) {
+    const role = (req.user as any)?.get ? (req.user as any).get('role') : req.user?.role;
+    if (!req.user || !roles.includes(role)) {
       res.status(403).json({
-        error: `User role '${req.user?.role}' is not authorized to access this route`,
+        error: `User role '${role}' is not authorized to access this route`,
       });
       return;
     }
 
-    // Role matches! Pass to the next function
     next();
   };
+};
+
+// 4. Teacher Approval Guard (blocks unapproved teachers from creating classes)
+export const requireApprovedTeacher = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): void => {
+  const role = (req.user as any)?.get ? (req.user as any).get('role') : req.user?.role;
+  const isApproved = (req.user as any)?.get
+    ? (req.user as any).get('isApproved')
+    : req.user?.isApproved;
+
+  if (role === 'teacher' && !isApproved) {
+    res.status(403).json({
+      success: false,
+      errorCode: 'TEACHER_PENDING_APPROVAL',
+      message:
+        'Your teacher account is pending administrator approval. You will be able to create classes and assignments once approved.',
+    });
+    return;
+  }
+
+  next();
 };

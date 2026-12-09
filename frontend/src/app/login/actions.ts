@@ -42,10 +42,12 @@ export async function login(formData: FormData) {
     path: '/',
   });
 
-  // Redirect to role-appropriate dashboard or main dashboard
+  // Redirect to role-appropriate dashboard
   if (res.user.role === 'student') {
     redirect('/student/dashboard');
-  } else if (res.user.role === 'teacher' || res.user.role === 'admin') {
+  } else if (res.user.role === 'admin') {
+    redirect('/admin/dashboard');
+  } else if (res.user.role === 'teacher') {
     redirect('/teacher/dashboard');
   } else {
     redirect('/dashboard');

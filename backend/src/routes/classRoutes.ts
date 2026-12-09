@@ -5,7 +5,7 @@ import {
   getClassById,
   createSection,
 } from '../controllers/classController';
-import { protect, authorize } from '../middleware/authMiddleware';
+import { protect, authorize, requireApprovedTeacher } from '../middleware/authMiddleware';
 
 const router = Router();
 
@@ -16,10 +16,10 @@ router.use(protect as any);
 router.get('/', getClasses);
 router.get('/:id', getClassById);
 
-// Create class: Admin or Teacher!
-router.post('/', authorize('admin', 'teacher') as any, createClass);
+// Create class: Admin or Approved Teacher!
+router.post('/', authorize('admin', 'teacher') as any, requireApprovedTeacher as any, createClass);
 
-// Create section: Admin or Teacher
-router.post('/:classId/sections', authorize('admin', 'teacher') as any, createSection);
+// Create section: Admin or Approved Teacher
+router.post('/:classId/sections', authorize('admin', 'teacher') as any, requireApprovedTeacher as any, createSection);
 
 export default router;

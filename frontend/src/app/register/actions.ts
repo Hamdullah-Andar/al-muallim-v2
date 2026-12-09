@@ -31,6 +31,11 @@ export async function registerUser(formData: FormData) {
     );
   }
 
-  // After successful registration, redirect to login page with success notification
-  redirect('/login?message=' + encodeURIComponent('Account created successfully! Please sign in.'));
+  // After successful registration, redirect to login page with verification notice
+  redirect(
+    '/login?message=' +
+      encodeURIComponent(
+        'Account created! Please check your email (or server console) to verify your account before signing in.'
+      )
+  );
 }

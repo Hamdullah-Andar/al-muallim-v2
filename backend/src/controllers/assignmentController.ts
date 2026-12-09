@@ -16,9 +16,23 @@ export const createAssignment = async (req: AuthRequest, res: Response): Promise
       return;
     }
 
-    const isPersonal = req.user?.role === 'student' || !classId;
+    const authRole = (req.user as any)?.get ? (req.user as any).get('role') : req.user?.role;
+    const isApproved = (req.user as any)?.get
+      ? (req.user as any).get('isApproved')
+      : (req.user as any)?.isApproved;
+
+    const isPersonal = authRole === 'student' || !classId;
     const resolvedClassId = isPersonal ? null : classId;
     const resolvedStudentId = isPersonal ? creatorId : null;
+
+    if (!isPersonal && authRole === 'teacher' && !isApproved) {
+      res.status(403).json({
+        success: false,
+        errorCode: 'TEACHER_PENDING_APPROVAL',
+        message: 'Your teacher account is pending administrator approval before creating class assignments.',
+      });
+      return;
+    }
 
     if (!title || !dueDate || (!isPersonal && !resolvedClassId)) {
       res.status(400).json({

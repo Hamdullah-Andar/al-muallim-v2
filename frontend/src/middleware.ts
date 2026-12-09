@@ -10,7 +10,11 @@ export async function middleware(request: NextRequest) {
 
   // Public paths that do not require login
   const isAuthPage =
-    pathname.startsWith('/login') || pathname.startsWith('/register');
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/register') ||
+    pathname.startsWith('/verify-email') ||
+    pathname.startsWith('/forgot-password') ||
+    pathname.startsWith('/reset-password');
 
   // If user is trying to access protected dashboards without a token, send to /login
   if (!token && !isAuthPage && pathname !== '/') {

@@ -11,7 +11,9 @@ export default async function DashboardRouter() {
   }
 
   // Redirect to the correct portal based on role!
-  if (role === 'teacher' || role === 'admin') {
+  if (role === 'admin') {
+    redirect('/admin/dashboard');
+  } else if (role === 'teacher') {
     redirect('/teacher/dashboard');
   } else {
     redirect('/student/dashboard');

@@ -38,7 +38,12 @@ export default async function LoginPage(props: {
         />
         
         {/* Password Input */}
-        <label className="text-sm font-medium" htmlFor="password">Password</label>
+        <div className="flex items-center justify-between">
+          <label className="text-sm font-medium" htmlFor="password">Password</label>
+          <Link href="/forgot-password" className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline">
+            Forgot password?
+          </Link>
+        </div>
         <input
           className="rounded-md px-4 py-3 bg-white/50 dark:bg-black/50 border border-black/10 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-primary-500 mb-6"
           type="password"
@@ -64,7 +69,15 @@ export default async function LoginPage(props: {
 
         {/* Display any error messages from the server action here */}
         {searchParams?.message && (
-          <p className="mt-4 p-4 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-sm text-center rounded-md border border-red-200 dark:border-red-800">
+          <p
+            className={`mt-4 p-4 text-sm text-center rounded-md border ${
+              searchParams.message.toLowerCase().includes('created') ||
+              searchParams.message.toLowerCase().includes('reset') ||
+              searchParams.message.toLowerCase().includes('sent')
+                ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800'
+            }`}
+          >
             {searchParams.message}
           </p>
         )}
