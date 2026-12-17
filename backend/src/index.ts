@@ -14,6 +14,7 @@ import discussionRoutes from './routes/discussionRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import bookProgressRoutes from './routes/bookProgressRoutes';
 import adminRoutes from './routes/adminRoutes';
+import reportRoutes from './routes/reportRoutes';
 
 // 1. Load environment variables from a .env file (if one exists)
 dotenv.config();
@@ -57,6 +58,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/book-progress', bookProgressRoutes);
 
 app.use('/api/admin', adminRoutes);
+
+app.use('/api/reports', reportRoutes);
 
 // 5. Start listening for incoming connections
 app.listen(PORT, async () => {

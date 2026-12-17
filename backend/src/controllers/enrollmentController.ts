@@ -213,7 +213,7 @@ export const getStudentEnrollments = async (
         {
           model: Class,
           as: 'class',
-          attributes: ['id', 'name', 'classCode', 'gradeLevel', 'academicYear', 'description', 'isActive'],
+          attributes: ['id', 'name', 'classCode', 'gradeLevel', 'academicYear', 'description', 'meetingPlatform', 'meetingUrl', 'isLiveNow', 'isActive'],
         },
         {
           model: Section,

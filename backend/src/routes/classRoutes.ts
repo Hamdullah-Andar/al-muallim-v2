@@ -4,6 +4,7 @@ import {
   getClasses,
   getClassById,
   createSection,
+  updateLiveClassroom,
 } from '../controllers/classController';
 import { protect, authorize, requireApprovedTeacher } from '../middleware/authMiddleware';
 
@@ -21,5 +22,8 @@ router.post('/', authorize('admin', 'teacher') as any, requireApprovedTeacher as
 
 // Create section: Admin or Approved Teacher
 router.post('/:classId/sections', authorize('admin', 'teacher') as any, requireApprovedTeacher as any, createSection);
+
+// Live virtual classroom (Jitsi / Zoom / Google Meet)
+router.patch('/:id/live', authorize('admin', 'teacher') as any, requireApprovedTeacher as any, updateLiveClassroom);
 
 export default router;

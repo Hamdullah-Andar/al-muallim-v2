@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { Class, Enrollment, Section, User } from '../models';
+import { sendNotification } from './notificationController';
 
 // @desc    Create a new class
 // @route   POST /api/classes
@@ -222,6 +223,83 @@ export const createSection = async (req: Request, res: Response): Promise<void> 
     res.status(500).json({
       error: 'Failed to create section',
       details: error.message,
+    });
+  }
+};
+
+// @desc    Configure or toggle a Live Virtual Classroom session (Jitsi / Zoom / Google Meet)
+// @route   PATCH /api/classes/:id/live
+// @access  Private (Admin or Approved Teacher)
+export const updateLiveClassroom = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { meetingPlatform, meetingUrl, isLiveNow } = req.body;
+
+    if (typeof id !== 'string') {
+      res.status(400).json({ success: false, message: 'Invalid class ID' });
+      return;
+    }
+
+    const cls = await Class.findByPk(id);
+    if (!cls) {
+      res.status(404).json({ success: false, message: 'Classroom not found' });
+      return;
+    }
+
+    const platform: 'jitsi' | 'zoom' | 'meet' =
+      meetingPlatform === 'zoom' || meetingPlatform === 'meet' ? meetingPlatform : 'jitsi';
+
+    let resolvedUrl = typeof meetingUrl === 'string' ? meetingUrl.trim() : cls.meetingUrl;
+    if (!resolvedUrl && platform === 'jitsi') {
+      const slug = `al-muallim-${(cls.classCode || 'class').toLowerCase()}-${cls.id.slice(0, 6)}`;
+      resolvedUrl = `https://meet.jit.si/${slug}`;
+    }
+
+    const nextLive = typeof isLiveNow === 'boolean' ? isLiveNow : cls.isLiveNow;
+    if (nextLive && !resolvedUrl) {
+      res.status(400).json({
+        success: false,
+        message: 'Please enter a Zoom or Google Meet link before starting the live session.',
+      });
+      return;
+    }
+
+    const justWentLive = (nextLive && !cls.isLiveNow) || (nextLive && resolvedUrl !== cls.meetingUrl);
+
+    await cls.update({
+      meetingPlatform: platform,
+      meetingUrl: resolvedUrl || null,
+      isLiveNow: nextLive,
+    });
+
+    if (justWentLive && resolvedUrl) {
+      const enrollments = await Enrollment.findAll({
+        where: { classId: cls.id, status: 'active' },
+        attributes: ['studentId'],
+      });
+      await Promise.all(
+        enrollments.map((e: any) =>
+          sendNotification({
+            userId: e.studentId,
+            title: `Live Class Started: ${cls.name}`,
+            message: `Your teacher started a live ${platform.toUpperCase()} session. Click to join now.`,
+            type: 'announcement',
+            link: `/student/class/${cls.id}`,
+          })
+        )
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      message: nextLive ? 'Live classroom is now active.' : 'Live classroom settings saved.',
+      data: cls,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update live classroom',
+      error: error.message,
     });
   }
 };

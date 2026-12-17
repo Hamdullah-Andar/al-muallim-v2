@@ -3,9 +3,10 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import CreateAssignmentButton from '@/components/CreateAssignmentButton'
-import { uploadClassBook, deleteClassBook, toggleClassActiveStatus, deleteAssignment, updateClassSchedule, removeStudent, restoreStudent } from './actions'
+import { uploadClassBook, deleteClassBook, toggleClassActiveStatus, deleteAssignment, updateClassSchedule, removeStudent, restoreStudent, updateLiveClassroomAction } from './actions'
 
 import AttendanceTab from './AttendanceTab'
+import PerformanceTab from './PerformanceTab'
 import DiscussionsTab from '@/components/discussions/DiscussionsTab'
 
 interface ClassDetailClientProps {
@@ -13,10 +14,11 @@ interface ClassDetailClientProps {
   students: any[]
   assignments: any[]
   books: any[]
+  quizzes?: any[]
 }
 
-export default function ClassDetailClient({ classData, students = [], assignments = [], books = [] }: ClassDetailClientProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'students' | 'assignments' | 'books' | 'discussions'>('overview')
+export default function ClassDetailClient({ classData, students = [], assignments = [], books = [], quizzes = [] }: ClassDetailClientProps) {
+  const [activeTab, setActiveTab] = useState<'overview' | 'attendance' | 'students' | 'assignments' | 'performance' | 'quizzes' | 'books' | 'discussions'>('overview')
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false)
   const [isSubmittingBook, setIsSubmittingBook] = useState(false)
   const [isArchiving, setIsArchiving] = useState(false)
@@ -30,6 +32,32 @@ export default function ClassDetailClient({ classData, students = [], assignment
   const [scheduleDays, setScheduleDays] = useState<string[]>(classData.schedule_days || [])
   const [scheduleTime, setScheduleTime] = useState<string>(classData.schedule_time || '')
   const [isSavingSchedule, setIsSavingSchedule] = useState(false)
+
+  // Live Virtual Classroom state
+  const [meetingPlatform, setMeetingPlatform] = useState<'jitsi' | 'zoom' | 'meet'>(classData.meetingPlatform || 'jitsi')
+  const [meetingUrl, setMeetingUrl] = useState<string>(classData.meetingUrl || '')
+  const [isLiveNow, setIsLiveNow] = useState<boolean>(Boolean(classData.isLiveNow))
+  const [isSavingLive, setIsSavingLive] = useState(false)
+  const [liveMessage, setLiveMessage] = useState<string | null>(null)
+
+  async function handleSaveLiveSession(nextLive: boolean) {
+    if (nextLive && meetingPlatform !== 'jitsi' && !meetingUrl.trim()) {
+      alert('Please paste your Zoom or Google Meet link before starting the live session.')
+      return
+    }
+    setIsSavingLive(true)
+    setLiveMessage(null)
+    try {
+      const updated = await updateLiveClassroomAction(classData.id, meetingPlatform, meetingUrl, nextLive)
+      if (updated?.meetingUrl) setMeetingUrl(updated.meetingUrl)
+      setIsLiveNow(Boolean(updated?.isLiveNow ?? nextLive))
+      setLiveMessage(nextLive ? 'Live classroom started! Enrolled students have been notified.' : 'Live session settings saved.')
+    } catch (err: any) {
+      alert('Failed to update live classroom: ' + err.message)
+    } finally {
+      setIsSavingLive(false)
+    }
+  }
 
   function formatScheduleDisplay(days: string[], time: string) {
     if (!days || days.length === 0) return 'Schedule not set'
@@ -273,14 +301,24 @@ export default function ClassDetailClient({ classData, students = [], assignment
           Assignments ({assignments.length})
         </button>
         <button
-          onClick={() => setActiveTab('books')}
+          onClick={() => setActiveTab('performance')}
           className={`pb-4 font-bold transition-all whitespace-nowrap flex items-center gap-2 ${
-            activeTab === 'books'
+            activeTab === 'performance'
               ? 'text-primary-600 dark:text-primary-400 border-b-2 border-primary-600 dark:border-primary-400'
               : 'opacity-60 hover:opacity-100'
           }`}
         >
-          <span>Class Library ({books.length})</span>
+          <span>Performance</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('quizzes')}
+          className={`pb-4 font-bold transition-all whitespace-nowrap flex items-center gap-2 ${
+            activeTab === 'quizzes'
+              ? 'text-primary-600 dark:text-primary-400 border-b-2 border-primary-600 dark:border-primary-400'
+              : 'opacity-60 hover:opacity-100'
+          }`}
+        >
+          <span>Quizzes ({quizzes.length})</span>
         </button>
         <button
           onClick={() => setActiveTab('discussions')}
@@ -304,6 +342,95 @@ export default function ClassDetailClient({ classData, students = [], assignment
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
           {/* LEFT COLUMN */}
           <div className="xl:col-span-2 space-y-8">
+            {/* Live Virtual Classroom Card */}
+            <div className="bg-white dark:bg-black/40 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm p-6 md:p-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xl font-bold">Live Virtual Classroom</h2>
+                    {isLiveNow && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[11px] font-extrabold uppercase tracking-wider animate-pulse">
+                        Live Now
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm opacity-60 font-medium mt-1">
+                    Host a live session via Jitsi Meet (free, no account needed), Zoom, or Google Meet.
+                  </p>
+                </div>
+                {meetingUrl && (
+                  <a
+                    href={meetingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition-colors shrink-0 text-center"
+                  >
+                    Open Room ↗
+                  </a>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                <div>
+                  <label className="block text-xs font-bold opacity-60 mb-1">Platform</label>
+                  <select
+                    value={meetingPlatform}
+                    onChange={(e) => setMeetingPlatform(e.target.value as any)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-gray-50 dark:bg-black/60 text-sm font-semibold"
+                  >
+                    <option value="jitsi">Jitsi Meet (Auto Room)</option>
+                    <option value="zoom">Zoom</option>
+                    <option value="meet">Google Meet</option>
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold opacity-60 mb-1">
+                    Meeting Link {meetingPlatform === 'jitsi' ? '(leave blank to auto-generate)' : ''}
+                  </label>
+                  <input
+                    type="url"
+                    value={meetingUrl}
+                    onChange={(e) => setMeetingUrl(e.target.value)}
+                    placeholder={
+                      meetingPlatform === 'jitsi'
+                        ? 'https://meet.jit.si/al-muallim-...'
+                        : meetingPlatform === 'zoom'
+                          ? 'https://zoom.us/j/...'
+                          : 'https://meet.google.com/...'
+                    }
+                    className="w-full px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-gray-50 dark:bg-black/60 text-sm"
+                  />
+                </div>
+              </div>
+
+              {liveMessage && (
+                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-3">{liveMessage}</p>
+              )}
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={isSavingLive}
+                  onClick={() => handleSaveLiveSession(!isLiveNow)}
+                  className={`px-5 py-2.5 rounded-xl text-sm font-bold text-white transition-all ${
+                    isLiveNow
+                      ? 'bg-red-600 hover:bg-red-700'
+                      : 'bg-[#092B2B] hover:bg-[#0a3838]'
+                  } disabled:opacity-50`}
+                >
+                  {isSavingLive ? 'Updating...' : isLiveNow ? 'End Live Class' : 'Start Live Class'}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingLive}
+                  onClick={() => handleSaveLiveSession(isLiveNow)}
+                  className="px-4 py-2.5 rounded-xl text-sm font-bold border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-all disabled:opacity-50"
+                >
+                  Save Link
+                </button>
+              </div>
+            </div>
+
             {/* Students Roster Summary */}
             <div className="bg-white dark:bg-black/40 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm overflow-hidden">
               <div className="p-6 md:p-8 border-b border-black/5 dark:border-white/5 flex justify-between items-center">
@@ -311,12 +438,23 @@ export default function ClassDetailClient({ classData, students = [], assignment
                   <h2 className="text-2xl font-bold">Student Roster</h2>
                   <p className="text-sm opacity-60 font-medium mt-1">Manage the students enrolled in this class.</p>
                 </div>
-                <button
-                  onClick={() => setActiveTab('students')}
-                  className="text-sm font-bold bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 px-4 py-2 rounded-lg transition-colors"
-                >
-                  View All ({students.length})
-                </button>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={`/api/reports/class/${classData.id}/pdf`}
+                    download
+                    className="text-sm font-bold bg-[#092B2B] hover:bg-[#0a3838] text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5"
+                    title="Download Whole-Class Summary Report (PDF)"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    <span>Class Report PDF</span>
+                  </a>
+                  <button
+                    onClick={() => setActiveTab('students')}
+                    className="text-sm font-bold bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 px-4 py-2 rounded-lg transition-colors"
+                  >
+                    View All ({students.length})
+                  </button>
+                </div>
               </div>
               
               {students && students.length > 0 ? (
@@ -630,6 +768,61 @@ export default function ClassDetailClient({ classData, students = [], assignment
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* TAB: PERFORMANCE (Assignments Only) */}
+      {activeTab === 'performance' && (
+        <PerformanceTab classId={classData.id} />
+      )}
+
+      {/* TAB: QUIZZES */}
+      {activeTab === 'quizzes' && (
+        <div className="bg-white dark:bg-black/40 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm overflow-hidden p-6 md:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-black/5 dark:border-white/5 pb-5">
+            <div>
+              <h2 className="text-2xl font-bold">Class Quizzes ({quizzes.length})</h2>
+              <p className="text-sm opacity-60 font-medium mt-1">
+                Assessments and quizzes assigned to this classroom.
+              </p>
+            </div>
+          </div>
+
+          {quizzes.length === 0 ? (
+            <div className="py-12 text-center text-sm opacity-60 font-medium">
+              No quizzes created for this classroom yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {quizzes.map((q: any) => (
+                <div
+                  key={q.id}
+                  className="p-5 rounded-2xl border border-black/5 dark:border-white/10 bg-gray-50/70 dark:bg-white/5 flex flex-col justify-between gap-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                        {q.totalPoints ?? 100} Points
+                      </span>
+                      <span className="text-xs font-semibold text-gray-400">
+                        Pass: {q.passingScore ?? 60}%
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-lg text-[#092B2B] dark:text-white">
+                      {q.title}
+                    </h3>
+                    {q.description && (
+                      <p className="text-xs text-gray-500 mt-1 line-clamp-2">{q.description}</p>
+                    )}
+                  </div>
+                  <div className="text-xs font-semibold text-gray-500 flex items-center justify-between pt-3 border-t border-black/5 dark:border-white/5">
+                    <span>{q.timeLimitMinutes ? `${q.timeLimitMinutes} mins` : 'Untimed'}</span>
+                    <span>{q.isActive !== false ? 'Active' : 'Closed'}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

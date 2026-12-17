@@ -21,10 +21,11 @@ export default async function ClassDetail({
   const cookieStore = await cookies();
   const token = cookieStore.get('token')?.value;
 
-  const [classRes, enrollRes, assignRes] = await Promise.all([
+  const [classRes, enrollRes, assignRes, quizzesRes] = await Promise.all([
     apiFetch(`/classes/${id}`, { token }),
     apiFetch(`/enrollments/class/${id}`, { token }),
     apiFetch(`/assignments/class/${id}`, { token }),
+    apiFetch(`/quizzes/class/${id}`, { token }),
   ]);
 
   const rawClass: any = classRes.success ? classRes.data : null;
@@ -65,12 +66,16 @@ export default async function ClassDetail({
     is_daily: true,
   }));
 
+  const quizzes: any[] =
+    quizzesRes.success && Array.isArray(quizzesRes.data) ? quizzesRes.data : [];
+
   return (
     <ClassDetailClient
       classData={classData}
       students={students}
       assignments={assignments}
       books={[]}
+      quizzes={quizzes}
     />
   );
 }

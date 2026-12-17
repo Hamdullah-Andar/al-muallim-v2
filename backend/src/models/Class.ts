@@ -11,6 +11,9 @@ export interface ClassAttributes {
   classTeacherId?: string | null;
   scheduleDays?: string[] | null;
   scheduleTime?: string | null;
+  meetingPlatform?: 'jitsi' | 'zoom' | 'meet' | null;
+  meetingUrl?: string | null;
+  isLiveNow?: boolean;
   isActive: boolean;
   createdAt?: Date;
   updatedAt?: Date;
@@ -19,7 +22,7 @@ export interface ClassAttributes {
 export interface ClassCreationAttributes
   extends Optional<
     ClassAttributes,
-    'id' | 'classCode' | 'gradeLevel' | 'academicYear' | 'description' | 'classTeacherId' | 'scheduleDays' | 'scheduleTime' | 'isActive'
+    'id' | 'classCode' | 'gradeLevel' | 'academicYear' | 'description' | 'classTeacherId' | 'scheduleDays' | 'scheduleTime' | 'meetingPlatform' | 'meetingUrl' | 'isLiveNow' | 'isActive'
   > {}
 
 export class Class
@@ -35,6 +38,9 @@ export class Class
   declare classTeacherId: string | null;
   declare scheduleDays: string[] | null;
   declare scheduleTime: string | null;
+  declare meetingPlatform: 'jitsi' | 'zoom' | 'meet' | null;
+  declare meetingUrl: string | null;
+  declare isLiveNow: boolean;
   declare isActive: boolean;
 
   declare readonly createdAt: Date;
@@ -90,6 +96,19 @@ Class.init(
     scheduleTime: {
       type: DataTypes.STRING(20),
       allowNull: true,
+    },
+    meetingPlatform: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+    },
+    meetingUrl: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
+    },
+    isLiveNow: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+      allowNull: false,
     },
     isActive: {
       type: DataTypes.BOOLEAN,

@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import React, { useState } from 'react'
 import TopNavbar from '@/components/ui/TopNavbar'
@@ -8,6 +8,7 @@ interface StudentLayoutClientProps {
   profileName: string
   userEmail?: string
   hasClasses: boolean
+  liveMeetings?: Record<string, { meetingUrl: string | null; isLiveNow: boolean; isActive: boolean }>
   children: React.ReactNode
   modal: React.ReactNode
 }
@@ -16,6 +17,7 @@ export default function StudentLayoutClient({
   profileName,
   userEmail,
   hasClasses,
+  liveMeetings = {},
   children,
   modal,
 }: StudentLayoutClientProps) {
@@ -35,7 +37,7 @@ export default function StudentLayoutClient({
       <div className="flex-1 flex overflow-hidden">
         {/* DESKTOP SIDEBAR */}
         <div className="hidden lg:flex shrink-0">
-          <StudentSidebar hasClasses={hasClasses} />
+          <StudentSidebar hasClasses={hasClasses} liveMeetings={liveMeetings} />
         </div>
 
         {/* MOBILE DRAWER OVERLAY & SIDEBAR */}
@@ -60,7 +62,7 @@ export default function StudentLayoutClient({
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto">
-                <StudentSidebar hasClasses={hasClasses} onLinkClick={() => setIsMobileOpen(false)} />
+                <StudentSidebar hasClasses={hasClasses} liveMeetings={liveMeetings} onLinkClick={() => setIsMobileOpen(false)} />
               </div>
             </div>
           </div>

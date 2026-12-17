@@ -177,3 +177,53 @@ export async function getClassAttendanceHistory(
   const res = await apiFetch(`/attendance/class/${classId}`, { token });
   return res.success && Array.isArray(res.data) ? res.data : [];
 }
+
+export async function updateLiveClassroomAction(
+  classId: string,
+  meetingPlatform: 'jitsi' | 'zoom' | 'meet',
+  meetingUrl: string,
+  isLiveNow: boolean
+) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
+  if (!token) throw new Error('Not authorized');
+
+  const res = await apiFetch(`/classes/${classId}/live`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ meetingPlatform, meetingUrl, isLiveNow }),
+  });
+
+  if (!res.success) {
+    throw new Error(res.message || 'Failed to update live classroom');
+  }
+
+  revalidatePath(`/teacher/class/${classId}`);
+  revalidatePath(`/student/class/${classId}`);
+  return res.data;
+}
+
+export async function getClassAssignmentPerformanceAction(
+  classId: string,
+  period: 'current_week' | 'last_week' | 'month' = 'current_week',
+  month?: string
+) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
+  if (!token) throw new Error('Not authorized');
+
+  const qs = new URLSearchParams({
+    period,
+    ...(month ? { month } : {}),
+  }).toString();
+
+  const res = await apiFetch<any>(`/reports/class/${classId}/performance?${qs}`, {
+    token,
+  });
+
+  if (!res.success) {
+    throw new Error(res.message || 'Failed to load assignment performance');
+  }
+
+  return res.data;
+}

@@ -10,6 +10,7 @@ export interface UserAttributes {
   role: 'student' | 'teacher' | 'admin' | 'parent';
   avatar?: string | null;
   phone?: string | null;
+  parentPhone?: string | null;
   isActive: boolean;
   isEmailVerified: boolean;
   isApproved: boolean;
@@ -36,6 +37,7 @@ export interface UserCreationAttributes
     | 'passwordResetExpires'
     | 'avatar'
     | 'phone'
+    | 'parentPhone'
   > {}
 
 // 3. Define the User Model class
@@ -50,6 +52,7 @@ export class User
   declare role: 'student' | 'teacher' | 'admin' | 'parent';
   declare avatar: string | null;
   declare phone: string | null;
+  declare parentPhone: string | null;
   declare isActive: boolean;
   declare isEmailVerified: boolean;
   declare isApproved: boolean;
@@ -97,6 +100,10 @@ User.init(
       allowNull: true,
     },
     phone: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
+    parentPhone: {
       type: DataTypes.STRING,
       allowNull: true,
     },

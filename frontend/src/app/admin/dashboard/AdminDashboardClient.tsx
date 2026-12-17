@@ -4,6 +4,16 @@ import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+  Legend,
+} from 'recharts';
+import {
   approveTeacher,
   toggleUserStatus,
   toggleAssignmentActiveAdmin,
@@ -24,6 +34,7 @@ interface AdminDashboardClientProps {
   users: any[];
   classes: any[];
   assignments: any[];
+  analytics?: any;
 }
 
 export default function AdminDashboardClient({
@@ -32,9 +43,10 @@ export default function AdminDashboardClient({
   users,
   classes,
   assignments,
+  analytics,
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'approvals' | 'users' | 'classes' | 'assignments'>(
+  const [activeTab, setActiveTab] = useState<'approvals' | 'users' | 'classes' | 'assignments' | 'analytics'>(
     stats.pendingTeachersCount > 0 ? 'approvals' : 'users'
   );
   const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'teacher' | 'admin'>('all');
@@ -250,6 +262,17 @@ export default function AdminDashboardClient({
         >
           Assignments ({assignments.length})
         </button>
+
+        <button
+          onClick={() => setActiveTab('analytics')}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+            activeTab === 'analytics'
+              ? 'bg-[#092B2B] text-white'
+              : 'bg-white dark:bg-black/40 text-gray-600 dark:text-gray-300 hover:bg-gray-100'
+          }`}
+        >
+          School Analytics
+        </button>
       </div>
 
       {/* Tab 1: Pending Teacher Approvals */}
@@ -435,6 +458,14 @@ export default function AdminDashboardClient({
                     : 'Schedule not set'}
                 </span>
                 <div className="flex items-center gap-3">
+                  <a
+                    href={`/api/reports/class/${c.id}/pdf`}
+                    download
+                    className="text-xs font-bold text-[#092B2B] dark:text-emerald-400 hover:underline"
+                    title="Download Whole-Class Report Card PDF"
+                  >
+                    Report PDF
+                  </a>
                   <button
                     disabled={isPending}
                     onClick={() => handleToggleClass(c.id, !c.isActive)}
@@ -532,6 +563,158 @@ export default function AdminDashboardClient({
                       >
                         Delete
                       </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 5: Advanced School Analytics */}
+      {activeTab === 'analytics' && (
+        <div className="space-y-6">
+          {/* School-wide KPIs */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white dark:bg-black/40 p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">
+                School Attendance Rate
+              </p>
+              <h3 className="text-3xl font-extrabold text-[#0a6c4c]">
+                {analytics?.summary?.overallAttendanceRate ?? 0}%
+              </h3>
+              <p className="text-xs text-gray-500 mt-1">
+                {analytics?.summary?.totalAttendanceRecords ?? 0} total records ({analytics?.summary?.absentCount ?? 0} absent)
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-black/40 p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">
+                Average Quiz Score
+              </p>
+              <h3 className="text-3xl font-extrabold text-[#092B2B] dark:text-white">
+                {analytics?.summary?.quizAverageScore ?? 0}%
+              </h3>
+              <p className="text-xs text-gray-500 mt-1">
+                Across {analytics?.summary?.totalQuizAttempts ?? 0} quiz attempt(s)
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-black/40 p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">
+                Total Submissions
+              </p>
+              <h3 className="text-3xl font-extrabold text-[#092B2B] dark:text-white">
+                {analytics?.summary?.totalSubmissions ?? 0}
+              </h3>
+              <p className="text-xs text-gray-500 mt-1">
+                Across {analytics?.summary?.totalAssignments ?? 0} assignments & habits
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-black/40 p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">
+                Late / Excused
+              </p>
+              <h3 className="text-3xl font-extrabold text-amber-600">
+                {(analytics?.summary?.lateCount ?? 0) + (analytics?.summary?.excusedCount ?? 0)}
+              </h3>
+              <p className="text-xs text-gray-500 mt-1">
+                {analytics?.summary?.lateCount ?? 0} late · {analytics?.summary?.excusedCount ?? 0} excused
+              </p>
+            </div>
+          </div>
+
+          {/* Charts Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white dark:bg-black/40 p-6 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
+              <h3 className="text-lg font-bold text-[#092B2B] dark:text-white mb-1">
+                Attendance Trend (Last 14 Recorded Days)
+              </h3>
+              <p className="text-xs text-gray-500 mb-4">Daily present vs absent vs late counts</p>
+              {analytics?.attendanceTrend?.length > 0 ? (
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={analytics.attendanceTrend}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                      <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="present" name="Present" fill="#0a6c4c" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="late" name="Late" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="absent" name="Absent" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500 py-12 text-center">No attendance records yet.</p>
+              )}
+            </div>
+
+            <div className="bg-white dark:bg-black/40 p-6 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
+              <h3 className="text-lg font-bold text-[#092B2B] dark:text-white mb-1">
+                Grade & Quiz Score Distribution
+              </h3>
+              <p className="text-xs text-gray-500 mb-4">Performance bands across graded work & quizzes</p>
+              {analytics?.gradeDistribution?.some((d: any) => d.count > 0) ? (
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={analytics.gradeDistribution}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                      <XAxis dataKey="band" tick={{ fontSize: 11 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="count" name="Students / Attempts" fill="#092B2B" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500 py-12 text-center">No graded quiz or assignment scores yet.</p>
+              )}
+            </div>
+          </div>
+
+          {/* Classroom Metrics Table */}
+          <div className="bg-white dark:bg-black/40 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm overflow-x-auto">
+            <div className="p-5 border-b border-black/5 dark:border-white/5">
+              <h3 className="text-lg font-bold text-[#092B2B] dark:text-white">
+                Classroom Performance Breakdown
+              </h3>
+            </div>
+            <table className="w-full text-left text-sm">
+              <thead className="bg-gray-50 dark:bg-white/5 text-xs uppercase text-gray-500">
+                <tr>
+                  <th className="px-5 py-3">Classroom</th>
+                  <th className="px-5 py-3">Enrolled</th>
+                  <th className="px-5 py-3">Attendance Rate</th>
+                  <th className="px-5 py-3">Submissions</th>
+                  <th className="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-white/5">
+                {(analytics?.classroomMetrics || []).map((cm: any) => (
+                  <tr key={cm.id}>
+                    <td className="px-5 py-3.5 font-bold text-[#092B2B] dark:text-white">
+                      {cm.name}{' '}
+                      <span className="text-xs font-mono text-gray-400 ml-1">({cm.classCode})</span>
+                    </td>
+                    <td className="px-5 py-3.5">{cm.enrolledCount}</td>
+                    <td className="px-5 py-3.5 font-bold text-[#0a6c4c]">
+                      {cm.attendanceCount > 0 ? `${cm.attendanceRate}%` : '—'}
+                    </td>
+                    <td className="px-5 py-3.5">{cm.submissionCount}</td>
+                    <td className="px-5 py-3.5">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                          cm.isActive !== false
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {cm.isActive !== false ? 'Active' : 'Archived'}
+                      </span>
                     </td>
                   </tr>
                 ))}

@@ -229,6 +229,31 @@ export default function ClassDetailClient({
               This class is archived. You can view your past progress and completed work, but adding or editing records is disabled.
             </div>
           )}
+          {!isArchived && classData.isLiveNow && classData.meetingUrl && (
+            <div className="mt-4 px-5 py-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-emerald-50 dark:bg-emerald-900/20 border-emerald-300 dark:border-emerald-700/50">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold uppercase tracking-wider animate-pulse">
+                    LIVE NOW
+                  </span>
+                  <span className="text-sm font-extrabold text-[#092B2B] dark:text-white">
+                    Virtual Classroom ({(classData.meetingPlatform || 'jitsi').toUpperCase()})
+                  </span>
+                </div>
+                <p className="text-xs opacity-75">
+                  Your teacher is currently hosting a live session.
+                </p>
+              </div>
+              <a
+                href={classData.meetingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 rounded-xl bg-[#092B2B] hover:bg-[#0a3838] text-white text-sm font-bold transition-all shadow-sm shrink-0 text-center"
+              >
+                Join Live Class ↗
+              </a>
+            </div>
+          )}
         </div>
 
         {/* Banner */}

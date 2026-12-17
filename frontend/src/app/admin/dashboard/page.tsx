@@ -19,8 +19,12 @@ export default async function AdminDashboardPage() {
   const cookieStore = await cookies();
   const token = cookieStore.get('token')?.value;
 
-  const res = await apiFetch<any>('/admin/overview', { token });
+  const [res, analyticsRes] = await Promise.all([
+    apiFetch<any>('/admin/overview', { token }),
+    apiFetch<any>('/admin/analytics', { token }),
+  ]);
   const overview = res.success && res.data ? res.data : {};
+  const analytics = analyticsRes.success && analyticsRes.data ? analyticsRes.data : null;
 
   return (
     <AdminDashboardClient
@@ -38,6 +42,7 @@ export default async function AdminDashboardPage() {
       users={overview.users || []}
       classes={overview.classes || []}
       assignments={overview.assignments || []}
+      analytics={analytics}
     />
   );
 }

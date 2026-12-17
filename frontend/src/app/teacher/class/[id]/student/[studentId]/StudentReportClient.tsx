@@ -66,6 +66,16 @@ export default function StudentReportClient({
             </button>
           </div>
 
+          <a
+            href={`/api/reports/student/${studentId}/pdf?classId=${classId}`}
+            download
+            className="bg-[#092B2B] hover:bg-[#0a3838] text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:shadow active:scale-95"
+            title="Download Official Term Report Card PDF"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            <span>Report Card PDF</span>
+          </a>
+
           <button
             onClick={handlePrint}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-sm hover:shadow active:scale-95"

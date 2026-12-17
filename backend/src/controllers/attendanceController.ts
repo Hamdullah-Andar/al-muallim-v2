@@ -2,6 +2,8 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { Attendance, Class, User, Section, sequelize } from '../models';
 import { Op } from 'sequelize';
+import { sendAbsenceAlert } from '../utils/messagingService';
+import { sendNotification } from './notificationController';
 
 interface AttendanceRecordInput {
   studentId: string;
@@ -58,6 +60,20 @@ export const markBulkAttendance = async (req: AuthRequest, res: Response): Promi
       return;
     }
 
+    // Check existing attendance for this class & date so we only alert on newly-absent students
+    const existingRows = await Attendance.findAll({
+      where: {
+        classId,
+        date,
+        studentId: { [Op.in]: records.map((r: AttendanceRecordInput) => r.studentId) },
+      },
+      attributes: ['studentId', 'status'],
+      transaction,
+    });
+    const alreadyAbsentIds = new Set(
+      existingRows.filter((r) => r.status === 'absent').map((r) => r.studentId)
+    );
+
     // Prepare rows for bulk upsert
     const rows = records.map((rec: AttendanceRecordInput) => ({
       studentId: rec.studentId,
@@ -78,10 +94,58 @@ export const markBulkAttendance = async (req: AuthRequest, res: Response): Promi
 
     await transaction.commit();
 
+    // Dispatch SMS/WhatsApp & in-app alerts only for students newly marked absent
+    const absentRecords = records.filter(
+      (r: AttendanceRecordInput) => r.status === 'absent' && !alreadyAbsentIds.has(r.studentId)
+    );
+    const alerts: Array<{ studentId: string; status: string }> = [];
+    if (absentRecords.length > 0) {
+      const absentStudentIds = absentRecords.map((r: AttendanceRecordInput) => r.studentId);
+      const absentStudents = await User.findAll({
+        where: { id: { [Op.in]: absentStudentIds } },
+        attributes: ['id', 'name', 'phone', 'parentPhone'],
+      });
+      const studentMap = new Map(absentStudents.map((s) => [s.id, s]));
+      const className = (classExists.get('name') as string) || 'Class';
+
+      await Promise.all(
+        absentRecords.map(async (rec: AttendanceRecordInput) => {
+          const st = studentMap.get(rec.studentId);
+          if (!st) return;
+
+          await sendNotification({
+            userId: st.id,
+            title: `Absence Recorded — ${className}`,
+            message: `You were marked absent on ${date}.${rec.remarks ? ` Remarks: ${rec.remarks}` : ''}`,
+            type: 'system',
+            link: `/student/class/${classId}`,
+          });
+
+          const contactPhone = st.parentPhone || st.phone;
+          if (contactPhone) {
+            const alertRes = await sendAbsenceAlert({
+              studentName: st.name,
+              className,
+              date,
+              parentPhone: contactPhone,
+              remarks: rec.remarks,
+            });
+            alerts.push({
+              studentId: st.id,
+              status: alertRes?.delivered ? `sent:${alertRes.channel}` : 'failed',
+            });
+          } else {
+            alerts.push({ studentId: st.id, status: 'no-phone-on-file' });
+          }
+        })
+      );
+    }
+
     res.status(200).json({
       success: true,
       message: `Successfully recorded attendance for ${savedRecords.length} student(s)`,
       count: savedRecords.length,
+      alerts,
       data: savedRecords,
     });
   } catch (error) {

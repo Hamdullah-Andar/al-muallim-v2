@@ -1,6 +1,6 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
-import { Assignment, Class, Enrollment, Submission, User } from '../models';
+import { Assignment, Attendance, Class, Enrollment, Quiz, QuizAttempt, Submission, User } from '../models';
 import { sendNotification } from './notificationController';
 
 /**
@@ -373,6 +373,169 @@ export const toggleClassStatusAdmin = async (
     res.status(500).json({
       success: false,
       message: 'Failed to update classroom status',
+    });
+  }
+};
+
+/**
+ * GET /api/admin/analytics
+ * School-wide attendance trends, grade distributions, and classroom metrics
+ */
+export const getSchoolAnalytics = async (
+  _req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const [attendanceRows, quizAttempts, submissions, assignments, classes, enrollments] =
+      await Promise.all([
+        Attendance.findAll({ attributes: ['classId', 'date', 'status'] }),
+        QuizAttempt.findAll({
+          attributes: ['score', 'totalPoints', 'percentage'],
+          include: [{ model: Quiz, as: 'quiz', attributes: ['totalPoints'] }],
+        }),
+        Submission.findAll({ attributes: ['assignmentId', 'grade'] }),
+        Assignment.findAll({ attributes: ['id', 'classId', 'type'] }),
+        Class.findAll({ attributes: ['id', 'name', 'classCode', 'isActive'] }),
+        Enrollment.findAll({ where: { status: 'active' }, attributes: ['classId'] }),
+      ]);
+
+    // 1. Attendance summary & trend by date
+    let presentCount = 0;
+    let absentCount = 0;
+    let lateCount = 0;
+    let excusedCount = 0;
+    const trendMap = new Map<
+      string,
+      { date: string; present: number; absent: number; late: number; excused: number }
+    >();
+
+    for (const row of attendanceRows) {
+      const status = row.status;
+      if (status === 'present') presentCount++;
+      else if (status === 'absent') absentCount++;
+      else if (status === 'late') lateCount++;
+      else if (status === 'excused') excusedCount++;
+
+      const dateKey = row.date;
+      if (!trendMap.has(dateKey)) {
+        trendMap.set(dateKey, { date: dateKey, present: 0, absent: 0, late: 0, excused: 0 });
+      }
+      const bucket = trendMap.get(dateKey)!;
+      if (status === 'present') bucket.present++;
+      else if (status === 'absent') bucket.absent++;
+      else if (status === 'late') bucket.late++;
+      else if (status === 'excused') bucket.excused++;
+    }
+
+    const totalAttendanceRecords = attendanceRows.length;
+    const overallAttendanceRate =
+      totalAttendanceRecords > 0
+        ? Math.round(((presentCount + lateCount) / totalAttendanceRecords) * 100)
+        : 0;
+
+    const attendanceTrend = Array.from(trendMap.values())
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-14);
+
+    // 2. Grade / Quiz Score Distribution
+    const gradeDistribution = [
+      { band: 'A (90-100%)', count: 0 },
+      { band: 'B (75-89%)', count: 0 },
+      { band: 'C (60-74%)', count: 0 },
+      { band: 'Below 60%', count: 0 },
+    ];
+
+    let quizPctSum = 0;
+    let quizCount = 0;
+
+    for (const attempt of quizAttempts as any[]) {
+      const score = Number(attempt.score ?? 0);
+      const total = Number(attempt.quiz?.totalPoints || attempt.totalPoints || 100);
+      const pct =
+        attempt.percentage !== undefined && attempt.percentage !== null
+          ? Math.round(Number(attempt.percentage))
+          : total > 0
+            ? Math.round((score / total) * 100)
+            : 0;
+      quizPctSum += pct;
+      quizCount++;
+
+      if (pct >= 90) gradeDistribution[0].count++;
+      else if (pct >= 75) gradeDistribution[1].count++;
+      else if (pct >= 60) gradeDistribution[2].count++;
+      else gradeDistribution[3].count++;
+    }
+
+    // Include graded submissions in grade distribution if quiz attempts are sparse or alongside them
+    for (const sub of submissions as any[]) {
+      const grade = sub.get('grade');
+      if (grade !== null && grade !== undefined && !Number.isNaN(Number(grade))) {
+        const pct = Math.min(100, Math.max(0, Math.round(Number(grade))));
+        if (pct >= 90) gradeDistribution[0].count++;
+        else if (pct >= 75) gradeDistribution[1].count++;
+        else if (pct >= 60) gradeDistribution[2].count++;
+        else gradeDistribution[3].count++;
+      }
+    }
+
+    const quizAverageScore = quizCount > 0 ? Math.round(quizPctSum / quizCount) : 0;
+
+    // 3. Classroom breakdown
+    const assignmentClassMap = new Map<string, string | null>();
+    for (const a of assignments as any[]) {
+      assignmentClassMap.set(a.get('id'), a.get('classId'));
+    }
+
+    const classroomMetrics = classes.map((cls: any) => {
+      const cid = cls.get('id');
+      const enrolledCount = enrollments.filter((e: any) => e.get('classId') === cid).length;
+      const clsAttendance = attendanceRows.filter((r) => r.classId === cid);
+      const clsPresent = clsAttendance.filter(
+        (r) => r.status === 'present' || r.status === 'late'
+      ).length;
+      const clsAttendanceRate =
+        clsAttendance.length > 0 ? Math.round((clsPresent / clsAttendance.length) * 100) : 0;
+      const clsSubmissions = submissions.filter(
+        (s: any) => assignmentClassMap.get(s.get('assignmentId')) === cid
+      ).length;
+
+      return {
+        id: cid,
+        name: cls.get('name'),
+        classCode: cls.get('classCode'),
+        isActive: cls.get('isActive'),
+        enrolledCount,
+        attendanceRate: clsAttendanceRate,
+        attendanceCount: clsAttendance.length,
+        submissionCount: clsSubmissions,
+      };
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        summary: {
+          overallAttendanceRate,
+          totalAttendanceRecords,
+          presentCount,
+          absentCount,
+          lateCount,
+          excusedCount,
+          quizAverageScore,
+          totalQuizAttempts: quizCount,
+          totalSubmissions: submissions.length,
+          totalAssignments: assignments.length,
+        },
+        attendanceTrend,
+        gradeDistribution,
+        classroomMetrics,
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching school analytics:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to load school analytics',
     });
   }
 };
