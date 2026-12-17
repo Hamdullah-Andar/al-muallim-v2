@@ -21,7 +21,7 @@ export async function login(formData: FormData) {
   if (!res.token || !res.user) {
     redirect(
       '/login?message=' +
-        encodeURIComponent(res.message || 'Incorrect email or password')
+        encodeURIComponent(res.message || res.error || 'Incorrect email or password')
     );
   }
 
