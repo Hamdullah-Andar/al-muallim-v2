@@ -2,12 +2,11 @@
   "compilerOptions": {
     // 1. Target JavaScript Version: Output modern, clean ES2022 JavaScript
     "target": "ES2022",
+    "rootDir": "./src",
+    "outDir": "./dist",
 
     // 2. Module System: Use standard CommonJS (standard for Node.js / Express backends)
     "module": "CommonJS",
-
-    // 3. Module Resolution: How TypeScript locates files in 'node_modules' (Node-style resolution)
-    "moduleResolution": "node",
 
     // 4. Interoperability: Allows you to use clean 'import express from "express"' 
     //    even if the library was originally written in CommonJS

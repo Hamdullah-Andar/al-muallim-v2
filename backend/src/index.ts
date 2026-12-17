@@ -1,6 +1,6 @@
+import './config/env';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import { connectDB } from './config/database';
 import './models'
 import authRoutes from './routes/authRoutes'; // 👈 1. Import auth routes
@@ -16,23 +16,55 @@ import bookProgressRoutes from './routes/bookProgressRoutes';
 import adminRoutes from './routes/adminRoutes';
 import reportRoutes from './routes/reportRoutes';
 
-// 1. Load environment variables from a .env file (if one exists)
-dotenv.config();
+// 1. Dynamic env is loaded via ./config/env at startup
 
 // 2. Initialize the Express application
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+let dbInitPromise: Promise<void> | null = null;
+const ensureDB = () => {
+  if (!dbInitPromise) {
+    dbInitPromise = connectDB();
+  }
+  return dbInitPromise;
+};
+
 // 3. Middlewares:
-// Allow requests from other origins (like our Next.js frontend on localhost:3000)
-app.use(cors());
+const allowedOrigins = new Set(
+  [
+    'http://localhost:3000',
+    process.env.FRONTEND_URL,
+    ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : []),
+  ]
+    .map((o) => o?.trim())
+    .filter(Boolean) as string[]
+);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin) || allowedOrigins.has('*')) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
+    credentials: true,
+  })
+);
 // Automatically parse incoming JSON data in request bodies
 app.use(express.json());
+app.use(async (_req, _res, next) => {
+  await ensureDB();
+  next();
+});
 
 // 4. A simple test route (health check)
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
+    env: process.env.APP_ENV || process.env.NODE_ENV || 'development',
     message: 'Al-Muallim V2 Express API is running smoothly!'
   });
 });
@@ -61,8 +93,12 @@ app.use('/api/admin', adminRoutes);
 
 app.use('/api/reports', reportRoutes);
 
-// 5. Start listening for incoming connections
-app.listen(PORT, async () => {
-  await connectDB();
-  console.log(`🚀 Server is running on http://localhost:${PORT}`);
-});
+// 5. Start listening locally / on VPS / Render (Vercel uses serverless export)
+if (!process.env.VERCEL) {
+  app.listen(PORT, async () => {
+    await ensureDB();
+    console.log(`🚀 Server is running on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
