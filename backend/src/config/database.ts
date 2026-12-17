@@ -1,5 +1,6 @@
 import './env';
 import { Sequelize } from 'sequelize';
+import pg from 'pg';
 
 const useSsl = process.env.DB_SSL === 'true';
 const dialectOptions = useSsl
@@ -13,6 +14,7 @@ const dialectOptions = useSsl
 
 const commonOptions = {
   dialect: 'postgres' as const,
+  dialectModule: pg,
   logging: false,
   dialectOptions,
   pool: {
