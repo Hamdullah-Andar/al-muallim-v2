@@ -6,8 +6,10 @@ import PageHeader from '@/components/ui/PageHeader';
 import DailyPrayersCard from '@/components/ui/DailyPrayersCard';
 import ZikrTrackerRow from '@/components/ui/ZikrTrackerRow';
 import AcademicTaskCard from '@/components/ui/AcademicTaskCard';
+import MankiratTracker from '@/components/ui/MankiratTracker';
 import CreateHabitButton from '@/components/student/CreateHabitButton';
 import { getNextPrayer } from '@/utils/prayerTimes';
+import { isScheduledForDate } from '@/utils/weekdays';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +24,9 @@ export default async function StudentDashboard() {
 
   // 1. Fetch Student's PERSONAL habits from Express API
   const assignmentsRes = await apiFetch(`/assignments/student/${user.id}?scope=personal`, { token });
-  const assignments: any[] = (assignmentsRes.success && assignmentsRes.data) ? assignmentsRes.data : [];
+  const allPersonalAssignments: any[] = (assignmentsRes.success && assignmentsRes.data) ? assignmentsRes.data : [];
+  const today = new Date();
+  const assignments: any[] = allPersonalAssignments.filter((a) => isScheduledForDate(a.trackerConfig, today));
 
   // Separate Prayer and Non-Prayer assignments
   const prayerAssignment = assignments.find((a) => a.type === 'prayer');
@@ -187,13 +191,18 @@ export default async function StudentDashboard() {
             </div>
           ) : (
             <div className="space-y-4">
-              {leftAssignments.map((assignment) =>
-                assignment.type === 'zikr' ? (
+              {leftAssignments.map((assignment) => {
+                const catLower = (assignment.trackerConfig?.category || '').toLowerCase();
+                const isPct = assignment.trackerConfig?.trackingType === 'percentage' || catLower === 'munkarat';
+                if (isPct) {
+                  return <MankiratTracker key={assignment.id} assignment={assignment} initialProgress={getProgress(assignment)} />;
+                }
+                return assignment.type === 'zikr' ? (
                   <ZikrTrackerRow key={assignment.id} assignment={assignment} initialProgress={getProgress(assignment)} />
                 ) : (
                   <AcademicTaskCard key={assignment.id} assignment={assignment} initialProgress={getProgress(assignment)} />
-                )
-              )}
+                );
+              })}
             </div>
           )}
         </div>
@@ -215,13 +224,18 @@ export default async function StudentDashboard() {
             </div>
           ) : (
             <div className="space-y-4">
-              {rightAssignments.map((assignment) =>
-                assignment.type === 'zikr' ? (
+              {rightAssignments.map((assignment) => {
+                const catLower = (assignment.trackerConfig?.category || '').toLowerCase();
+                const isPct = assignment.trackerConfig?.trackingType === 'percentage' || catLower === 'munkarat';
+                if (isPct) {
+                  return <MankiratTracker key={assignment.id} assignment={assignment} initialProgress={getProgress(assignment)} />;
+                }
+                return assignment.type === 'zikr' ? (
                   <ZikrTrackerRow key={assignment.id} assignment={assignment} initialProgress={getProgress(assignment)} />
                 ) : (
                   <AcademicTaskCard key={assignment.id} assignment={assignment} initialProgress={getProgress(assignment)} />
-                )
-              )}
+                );
+              })}
             </div>
           )}
         </div>

@@ -21,11 +21,12 @@ export default async function ClassDetail({
   const cookieStore = await cookies();
   const token = cookieStore.get('token')?.value;
 
-  const [classRes, enrollRes, assignRes, quizzesRes] = await Promise.all([
+  const [classRes, enrollRes, assignRes, quizzesRes, booksRes] = await Promise.all([
     apiFetch(`/classes/${id}`, { token }),
     apiFetch(`/enrollments/class/${id}`, { token }),
     apiFetch(`/assignments/class/${id}`, { token }),
     apiFetch(`/quizzes/class/${id}`, { token }),
+    apiFetch(`/library/class/${id}`, { token }),
   ]);
 
   const rawClass: any = classRes.success ? classRes.data : null;
@@ -69,12 +70,24 @@ export default async function ClassDetail({
   const quizzes: any[] =
     quizzesRes.success && Array.isArray(quizzesRes.data) ? quizzesRes.data : [];
 
+  const backendOrigin =
+    (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
+  const rawBooks: any[] =
+    booksRes.success && Array.isArray(booksRes.data) ? booksRes.data : [];
+  const books = rawBooks.map((b: any) => ({
+    ...b,
+    file_url:
+      b.file_url && String(b.file_url).startsWith('/api/')
+        ? `${backendOrigin}${b.file_url}`
+        : b.file_url,
+  }));
+
   return (
     <ClassDetailClient
       classData={classData}
       students={students}
       assignments={assignments}
-      books={[]}
+      books={books}
       quizzes={quizzes}
     />
   );

@@ -56,7 +56,12 @@ export async function toggleAssignmentProgress(
     body: JSON.stringify({
       trackerData: {
         isCompleted,
-        completedValue: completedValue || (isCompleted ? 1 : 0),
+        completedValue:
+          completedValue !== null && completedValue !== undefined
+            ? completedValue
+            : isCompleted
+              ? 1
+              : 0,
         lastLoggedAt: new Date().toISOString(),
       },
     }),
@@ -112,11 +117,48 @@ export async function createPersonalHabit(formData: FormData) {
   const category = (formData.get('category') as string) || '';
   const title = formData.get('title') as string;
   const trackingType = formData.get('trackingType') as string;
-  const target = parseInt(formData.get('target') as string) || 1;
+  const targetRaw = formData.get('target') as string;
+  const parsedTarget = parseInt(targetRaw, 10);
+  const target = Number.isNaN(parsedTarget) ? 1 : parsedTarget;
+  const unit = (formData.get('unit') as string) || '';
+  const linkedBookId = (formData.get('linkedBookId') as string) || '';
+  const externalUrl = (formData.get('externalUrl') as string) || '';
+  let daysOfWeek: string[] | undefined;
+  try {
+    const rawDays = formData.get('daysOfWeek') as string;
+    if (rawDays) {
+      const parsed = JSON.parse(rawDays);
+      if (Array.isArray(parsed) && parsed.length > 0) daysOfWeek = parsed;
+    }
+  } catch {}
 
   const categoryLower = category.toLowerCase();
-  const assignmentType =
-    categoryLower === 'prayer' ? 'prayer' : categoryLower === 'zikr' ? 'zikr' : 'standard';
+  const titleLower = (title || '').toLowerCase();
+  const isSingleNafl =
+    titleLower.includes('tahajjud') ||
+    titleLower.includes('duha') ||
+    titleLower.includes('ishraq') ||
+    titleLower.includes('witr') ||
+    titleLower.includes('nafl') ||
+    titleLower.includes('nawafil');
+  const isFiveTimePrayer =
+    trackingType === 'prayer_5' ||
+    (!isSingleNafl &&
+      trackingType !== 'checkbox' &&
+      (categoryLower.includes('prayer') ||
+        categoryLower.includes('salah') ||
+        categoryLower.includes('namaz') ||
+        titleLower.includes('five time') ||
+        titleLower.includes('5 time') ||
+        titleLower.includes('jamaat')));
+
+  const normalizedTrackingType = trackingType === 'prayer_5' ? 'checkbox' : trackingType;
+
+  const assignmentType = isFiveTimePrayer
+    ? 'prayer'
+    : normalizedTrackingType === 'counter' && !linkedBookId
+      ? 'zikr'
+      : 'standard';
 
   // Save habit as an assignment via Express API
   const res = await apiFetch('/assignments', {
@@ -129,8 +171,13 @@ export async function createPersonalHabit(formData: FormData) {
       totalPoints: 10,
       trackerConfig: {
         target,
-        trackingType,
+        trackingType: normalizedTrackingType,
+        ...(trackingType === 'prayer_5' ? { uiType: 'prayer_5' } : {}),
         category,
+        ...(unit ? { unit } : {}),
+        ...(linkedBookId ? { linkedBookId } : {}),
+        ...(externalUrl ? { externalUrl } : {}),
+        ...(daysOfWeek ? { daysOfWeek } : {}),
       },
     }),
   });
@@ -140,6 +187,8 @@ export async function createPersonalHabit(formData: FormData) {
   }
 
   revalidatePath('/student/dashboard');
+  revalidatePath('/student/habits');
+  revalidatePath('/student/assignments');
 }
 
 /**

@@ -17,6 +17,9 @@ import DiscussionThread from './DiscussionThread';
 import DiscussionReply from './DiscussionReply';
 import Notification from './Notification';
 import BookProgress from './BookProgress';
+import TaskCategory from './TaskCategory';
+import TaskTemplate from './TaskTemplate';
+import ClassBook from './ClassBook';
 
 // ==========================================
 // 1. User (Teacher) <-> Class Relationships
@@ -465,6 +468,19 @@ BookProgress.belongsTo(User, {
   as: 'student',
 });
 
+// ==========================================
+// 21. TaskCategory <-> TaskTemplate Relationships
+// ==========================================
+TaskCategory.hasMany(TaskTemplate, {
+  foreignKey: 'categoryId',
+  as: 'templates',
+  onDelete: 'CASCADE',
+});
+TaskTemplate.belongsTo(TaskCategory, {
+  foreignKey: 'categoryId',
+  as: 'category',
+});
+
 // Export all models together + sequelize
 export {
   sequelize,
@@ -486,4 +502,7 @@ export {
   DiscussionReply,
   Notification,
   BookProgress,
+  TaskCategory,
+  TaskTemplate,
+  ClassBook,
 };

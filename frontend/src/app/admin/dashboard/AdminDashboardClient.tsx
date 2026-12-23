@@ -20,6 +20,7 @@ import {
   deleteAssignmentAdminAction,
   toggleClassActiveAdmin,
 } from './actions';
+import TaskCatalogTab from './TaskCatalogTab';
 
 interface AdminDashboardClientProps {
   adminName: string;
@@ -35,6 +36,7 @@ interface AdminDashboardClientProps {
   classes: any[];
   assignments: any[];
   analytics?: any;
+  taskCatalog?: any[];
 }
 
 export default function AdminDashboardClient({
@@ -44,9 +46,10 @@ export default function AdminDashboardClient({
   classes,
   assignments,
   analytics,
+  taskCatalog = [],
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'approvals' | 'users' | 'classes' | 'assignments' | 'analytics'>(
+  const [activeTab, setActiveTab] = useState<'approvals' | 'users' | 'classes' | 'assignments' | 'catalog' | 'analytics'>(
     stats.pendingTeachersCount > 0 ? 'approvals' : 'users'
   );
   const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'teacher' | 'admin'>('all');
@@ -261,6 +264,17 @@ export default function AdminDashboardClient({
           }`}
         >
           Assignments ({assignments.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab('catalog')}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+            activeTab === 'catalog'
+              ? 'bg-[#092B2B] text-white'
+              : 'bg-white dark:bg-black/40 text-gray-600 dark:text-gray-300 hover:bg-gray-100'
+          }`}
+        >
+          Task Catalog ({taskCatalog.length})
         </button>
 
         <button
@@ -570,6 +584,14 @@ export default function AdminDashboardClient({
             </table>
           </div>
         </div>
+      )}
+
+      {/* Tab: Task Catalog */}
+      {activeTab === 'catalog' && (
+        <TaskCatalogTab
+          initialCategories={taskCatalog}
+          onFeedback={(msg) => setFeedback(msg)}
+        />
       )}
 
       {/* Tab 5: Advanced School Analytics */}

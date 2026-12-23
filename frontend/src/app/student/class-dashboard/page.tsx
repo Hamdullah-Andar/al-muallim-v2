@@ -9,6 +9,7 @@ import DailyPrayersCard from '@/components/ui/DailyPrayersCard';
 import { getCurrentUser } from '@/utils/auth';
 import { apiFetch } from '@/utils/api';
 import { getNextPrayer } from '@/utils/prayerTimes';
+import { isScheduledForDate } from '@/utils/weekdays';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,10 +49,12 @@ export default async function ClassDashboard() {
       `/assignments/student/${user.id}?scope=class&classId=${latestClass.id}`,
       { token }
     );
-    assignments =
+    const allClassAssignments: any[] =
       assignmentsRes.success && Array.isArray(assignmentsRes.data)
         ? assignmentsRes.data
         : [];
+    const today = new Date();
+    assignments = allClassAssignments.filter((a) => isScheduledForDate(a.trackerConfig, today));
   }
 
   // 3. Helper to extract saved submission progress for any assignment
@@ -90,9 +93,11 @@ export default async function ClassDashboard() {
 
   const renderAssignmentCard = (assignment: any) => {
     const categoryLower = (assignment.trackerConfig?.category || '').toLowerCase();
+    const isPercentage =
+      assignment.trackerConfig?.trackingType === 'percentage' || categoryLower === 'munkarat';
     const initialProgress = getProgress(assignment);
 
-    if (categoryLower === 'munkarat') {
+    if (isPercentage) {
       return (
         <MankiratTracker
           key={assignment.id}

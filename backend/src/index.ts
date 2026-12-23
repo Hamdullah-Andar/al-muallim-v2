@@ -15,6 +15,8 @@ import notificationRoutes from './routes/notificationRoutes';
 import bookProgressRoutes from './routes/bookProgressRoutes';
 import adminRoutes from './routes/adminRoutes';
 import reportRoutes from './routes/reportRoutes';
+import taskCatalogRoutes from './routes/taskCatalogRoutes';
+import libraryRoutes from './routes/libraryRoutes';
 
 // 1. Dynamic env is loaded via ./config/env at startup
 
@@ -54,7 +56,7 @@ app.use(
   })
 );
 // Automatically parse incoming JSON data in request bodies
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 app.use(async (_req, _res, next) => {
   await ensureDB();
   next();
@@ -92,6 +94,9 @@ app.use('/api/book-progress', bookProgressRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.use('/api/reports', reportRoutes);
+
+app.use('/api/task-catalog', taskCatalogRoutes);
+app.use('/api/library', libraryRoutes);
 
 // 5. Start listening locally / on VPS / Render (Vercel uses serverless export)
 if (!process.env.VERCEL) {

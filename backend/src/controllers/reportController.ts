@@ -889,6 +889,30 @@ function resolvePeriodWindow(
   };
 }
 
+const REPORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+function countScheduledDaysInRange(
+  start: Date,
+  end: Date,
+  daysOfWeek: unknown,
+  fallbackDays: number
+): number {
+  if (!Array.isArray(daysOfWeek) || daysOfWeek.length === 0 || daysOfWeek.length >= 7) {
+    return fallbackDays;
+  }
+  const allowed = new Set(daysOfWeek.map((d) => String(d)));
+  let count = 0;
+  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  while (cursor <= endDay) {
+    if (allowed.has(REPORT_WEEKDAYS[cursor.getDay()])) {
+      count += 1;
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return Math.max(1, count);
+}
+
 function formatDayValue(val: number): string {
   const rounded = Math.round(val * 10) / 10;
   return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
@@ -1037,10 +1061,17 @@ async function buildClassAssignmentPerformanceData(
 
       for (const a of assignments) {
         const aid = a.get('id') as string;
+        const tc = (a.get('trackerConfig') as any) || {};
+        const scheduledDays = countScheduledDaysInRange(
+          windowInfo.start,
+          windowInfo.end,
+          tc.daysOfWeek,
+          windowInfo.daysInPeriod
+        );
         const stSubs = submissions.filter(
           (s: any) => s.get('studentId') === sid && s.get('assignmentId') === aid
         );
-        const cell = computeAssignmentPeriodCell(a, stSubs, windowInfo.daysInPeriod);
+        const cell = computeAssignmentPeriodCell(a, stSubs, scheduledDays);
         cells[aid] = cell;
         pctSum += cell.pct;
       }
