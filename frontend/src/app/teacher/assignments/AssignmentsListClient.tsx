@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 
 import PageHeader from '@/components/ui/PageHeader'
@@ -67,7 +67,7 @@ export default function AssignmentsListClient({
   const categories = ["Zikr", "Reading", "Prayer", "Nawafil", "Sport", "Munkarat"]
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 font-sans">
+    <div className="w-full max-w-[1400px] mx-auto space-y-6 animate-in fade-in duration-500 font-sans">
       
       {/* HEADER SECTION */}
       <div className="border-b border-black/5 dark:border-white/5 pb-6">
@@ -78,22 +78,18 @@ export default function AssignmentsListClient({
           className="mb-0"
           actions={
             activeClasses.length > 0 ? (
-              <div className="bg-white dark:bg-black/30 p-3.5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <div className="min-w-[160px]">
-                  <label className="block text-[9px] font-extrabold uppercase text-gray-400 tracking-wider mb-1">Target Classroom</label>
-                  <select
-                    value={selectedClassId}
-                    onChange={(e) => setSelectedClassId(e.target.value)}
-                    className="w-full bg-[#f4f7f6] dark:bg-black/50 border border-black/10 dark:border-white/10 rounded-xl px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:border-emerald-500 transition-colors"
-                  >
-                    {activeClasses.map(c => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="sm:pt-4 shrink-0">
-                  <CreateAssignmentButton classId={selectedClassId} books={activeClassBooks} />
-                </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <select
+                  value={selectedClassId}
+                  onChange={(e) => setSelectedClassId(e.target.value)}
+                  aria-label="Target Classroom"
+                  className="bg-white dark:bg-black/40 border border-black/10 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:border-emerald-500 transition-colors"
+                >
+                  {activeClasses.map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+                <CreateAssignmentButton classId={selectedClassId} books={activeClassBooks} />
               </div>
             ) : (
               <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 p-3 rounded-xl text-xs font-bold text-amber-700 dark:text-amber-300">

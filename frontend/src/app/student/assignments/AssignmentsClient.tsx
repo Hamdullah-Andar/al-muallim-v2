@@ -231,22 +231,20 @@ export default function AssignmentsClient({
   }, [filteredAssignments, currentPage])
 
   return (
-    <div className="flex flex-col w-full min-h-screen bg-[#fbfbfb] dark:bg-[#0a0a0a]">
-      <div className="px-4 md:px-8 pt-4 md:pt-8">
-        <PageHeader
-          breadcrumb="STUDENT PORTAL / ASSIGNMENTS"
-          title="Master Assignments Library"
-          subtitle="View and manage all active tasks assigned across your enrolled courses."
-          actions={
-            <span className="text-xs font-black bg-[#dcf5ea] dark:bg-emerald-900/40 text-[#0a6c4c] dark:text-emerald-300 px-3 py-1.5 rounded-full uppercase tracking-wider">
-              {totalCount} Total Tasks
-            </span>
-          }
-        />
-      </div>
+    <div className="w-full max-w-[1400px] mx-auto space-y-5">
+      <PageHeader
+        breadcrumb="STUDENT PORTAL / ASSIGNMENTS"
+        title="Master Assignments Library"
+        subtitle="View and manage all active tasks assigned across your enrolled courses."
+        actions={
+          <span className="text-xs font-black bg-[#dcf5ea] dark:bg-emerald-900/40 text-[#0a6c4c] dark:text-emerald-300 px-3 py-1.5 rounded-full uppercase tracking-wider">
+            {totalCount} Total Tasks
+          </span>
+        }
+      />
 
       {/* MAIN CONTENT AREA */}
-      <main className="p-8 max-w-[1200px] w-full mx-auto space-y-8">
+      <main className="w-full space-y-5">
         
         {/* TOP STATS CARDS */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -364,11 +364,9 @@ export default function LibraryClient({
   }
 
   return (
-    <div className="flex flex-col w-full min-h-screen bg-[#fbfbfb] dark:bg-[#0a0a0a]">
-
-
+    <div className="w-full max-w-[1400px] mx-auto">
       {/* MAIN CONTENT AREA */}
-      <main className="p-4 md:p-8 max-w-[1240px] w-full mx-auto space-y-8">
+      <main className="w-full space-y-6">
         <PageHeader
           breadcrumb="TEACHER PORTAL / GLOBAL LIBRARY"
           title="Digital Library & Resources"

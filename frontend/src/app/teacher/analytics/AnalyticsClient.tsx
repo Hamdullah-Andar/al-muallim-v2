@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 
 import PageHeader from '@/components/ui/PageHeader'
@@ -449,7 +449,7 @@ export default function AnalyticsClient({
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 font-sans pb-12">
+    <div className="w-full max-w-[1400px] mx-auto space-y-6 animate-in fade-in duration-500 font-sans pb-8">
       
       {/* HEADER SECTION */}
       <div className="border-b border-black/5 dark:border-white/5 pb-4">

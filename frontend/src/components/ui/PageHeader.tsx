@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import React from 'react'
 
@@ -18,14 +18,14 @@ export default function PageHeader({
   className = '',
 }: PageHeaderProps) {
   return (
-    <div className={`flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 ${className}`}>
-      <div className="space-y-1 max-w-2xl">
+    <div className={`flex flex-col md:flex-row md:items-start justify-between gap-3 mb-5 ${className}`}>
+      <div className="space-y-0.5 max-w-2xl">
         {breadcrumb && (
           <p className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-600/80 dark:text-emerald-400">
             {breadcrumb}
           </p>
         )}
-        <h1 className="text-2xl md:text-3xl font-black text-[#092B2B] dark:text-white tracking-tight leading-tight">
+        <h1 className="text-xl md:text-2xl font-black text-[#092B2B] dark:text-white tracking-tight leading-tight">
           {title}
         </h1>
         {subtitle && (

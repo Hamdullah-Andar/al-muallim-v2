@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import React, { useState } from 'react'
 import TopNavbar from '@/components/ui/TopNavbar'
@@ -15,7 +15,7 @@ export default function TeacherLayoutClient({ profileName, userEmail, hasClasses
   const [isMobileOpen, setIsMobileOpen] = useState(false)
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-background">
+    <div className="h-screen overflow-hidden flex flex-col bg-[#F8FAFC] dark:bg-background">
       {/* PERSISTENT TOP NAVBAR */}
       <TopNavbar
         portalName="Teacher Portal"
@@ -27,7 +27,7 @@ export default function TeacherLayoutClient({ profileName, userEmail, hasClasses
 
       <div className="flex-1 flex overflow-hidden">
         {/* DESKTOP SIDEBAR */}
-        <aside className="w-64 bg-white dark:bg-black border-r border-black/5 dark:border-white/5 hidden md:flex flex-col shadow-sm shrink-0">
+        <aside className="w-60 bg-white dark:bg-black border-r border-black/5 dark:border-white/5 hidden md:flex flex-col shadow-sm shrink-0 h-full overflow-hidden">
           <TeacherSidebar hasClasses={hasClasses} />
         </aside>
 
@@ -58,7 +58,7 @@ export default function TeacherLayoutClient({ profileName, userEmail, hasClasses
         )}
 
         {/* MAIN CONTENT AREA */}
-        <main className="flex-1 flex flex-col min-h-0 overflow-y-auto p-4 md:p-8">
+        <main className="flex-1 flex flex-col min-h-0 min-w-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] p-4 md:p-6">
           {children}
         </main>
       </div>

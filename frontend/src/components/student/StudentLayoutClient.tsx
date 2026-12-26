@@ -24,7 +24,7 @@ export default function StudentLayoutClient({
   const [isMobileOpen, setIsMobileOpen] = useState(false)
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#fbfbfb] dark:bg-background font-sans">
+    <div className="h-screen overflow-hidden flex flex-col bg-[#fbfbfb] dark:bg-background font-sans">
       {/* PERSISTENT TOP NAVBAR */}
       <TopNavbar
         portalName="Student Portal"
@@ -36,7 +36,7 @@ export default function StudentLayoutClient({
 
       <div className="flex-1 flex overflow-hidden">
         {/* DESKTOP SIDEBAR */}
-        <div className="hidden lg:flex shrink-0">
+        <div className="hidden lg:flex shrink-0 h-full overflow-hidden">
           <StudentSidebar hasClasses={hasClasses} liveMeetings={liveMeetings} />
         </div>
 
@@ -69,7 +69,7 @@ export default function StudentLayoutClient({
         )}
 
         {/* MAIN CONTENT AREA */}
-        <main className="flex-1 flex flex-col min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-4 md:p-8 relative">
+        <main className="flex-1 flex flex-col min-h-0 min-w-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] p-4 md:p-6 relative">
           {children}
           {modal}
         </main>

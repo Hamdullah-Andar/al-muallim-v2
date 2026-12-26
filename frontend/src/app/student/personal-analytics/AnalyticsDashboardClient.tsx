@@ -88,7 +88,7 @@ export default function AnalyticsDashboardClient({
   const displayCustomAssignments = customAssignments;
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-8 animate-in fade-in duration-500 font-sans w-full min-w-0 overflow-x-hidden">
+    <div className="w-full max-w-[1400px] mx-auto animate-in fade-in duration-500 font-sans min-w-0">
       
       <PageHeader
         breadcrumb="STUDENT PORTAL / PERSONAL ANALYTICS"

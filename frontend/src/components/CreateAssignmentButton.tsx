@@ -10,15 +10,12 @@ export default function CreateAssignmentButton({ classId, books = [] }: { classI
     <>
       <button 
         onClick={() => setIsOpen(true)}
-        className="w-full flex items-center gap-4 p-4 rounded-xl border-2 border-primary-500 text-primary-700 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 font-bold transition-colors group"
+        className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-700 hover:bg-primary-800 text-white text-sm font-bold transition-all shadow-sm shrink-0"
       >
-        <div className="bg-primary-100 dark:bg-primary-900/50 p-3 rounded-lg group-hover:scale-110 transition-transform">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-        </div>
-        <div className="text-left">
-          <p className="text-lg">Create Assignment</p>
-          <p className="text-xs opacity-70 font-medium">Assign Zikr, Reading, etc.</p>
-        </div>
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Create Assignment</span>
       </button>
 
       {/* The Dynamic Modal */}

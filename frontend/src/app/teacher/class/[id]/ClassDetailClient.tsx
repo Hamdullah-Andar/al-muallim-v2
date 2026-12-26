@@ -149,7 +149,7 @@ export default function ClassDetailClient({ classData, students = [], assignment
   }
 
   return (
-    <div className="max-w-6xl mx-auto w-full space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="w-full max-w-[1400px] mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       
       {/* HEADER HERO */}
       <div className="bg-primary-900 text-white rounded-3xl p-8 md:p-12 relative overflow-hidden shadow-xl">

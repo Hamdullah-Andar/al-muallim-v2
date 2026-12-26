@@ -181,7 +181,7 @@ export default async function ClassDashboard() {
   const nextPrayer = await getNextPrayer();
 
   return (
-    <div className="max-w-7xl mx-auto p-6 md:p-10 animate-in fade-in duration-500 font-sans">
+    <div className="w-full max-w-[1400px] mx-auto animate-in fade-in duration-500 font-sans">
       {/* 1. Header Row */}
       <PageHeader
         breadcrumb="ACADEMY CLASSES / DASHBOARD"
@@ -194,19 +194,19 @@ export default async function ClassDashboard() {
       />
 
       {/* 2. Top Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-        <div className="bg-white dark:bg-black/40 p-6 rounded-[24px] border border-black/5 dark:border-white/5 shadow-sm flex items-center justify-between border-l-8 border-l-[#0a6c4c]">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-[#bdf3df] flex items-center justify-center text-primary-800">
-              <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+        <div className="bg-white dark:bg-black/40 p-4 md:p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm flex items-center justify-between border-l-8 border-l-[#0a6c4c]">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-full bg-[#bdf3df] flex items-center justify-center text-primary-800 shrink-0">
+              <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13.07 4.8 13.56 2.84C13.65 2.5 13.31 2.19 13.01 2.36C12.19 2.84 11.45 3.48 10.84 4.2C8.75 6.64 8.04 9.94 8.72 13C8.77 13.25 8.44 13.43 8.24 13.26C7.54 12.65 7.04 11.85 6.77 10.96C6.68 10.65 6.22 10.64 6.09 10.93C5.1 13.24 5.37 16.03 6.94 18.06C8.21 19.7 10.02 20.72 12.03 20.93C15.11 21.25 18.23 19.52 19.5 16.66C20.31 14.86 19.56 12.65 17.66 11.2V11.2Z" />
               </svg>
             </div>
             <div>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">
+              <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">
                 Completed Quizzes
               </p>
-              <h3 className="text-3xl font-bold text-gray-900 dark:text-white">
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
                 {quizAttempts.length} Quizzes
               </h3>
             </div>
@@ -216,18 +216,18 @@ export default async function ClassDashboard() {
           )}
         </div>
 
-        <div className="bg-white dark:bg-black/40 p-6 rounded-[24px] border border-black/5 dark:border-white/5 shadow-sm flex items-center justify-between border-l-8 border-l-[#0a6c4c]">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center text-blue-500">
-              <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="bg-white dark:bg-black/40 p-4 md:p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm flex items-center justify-between border-l-8 border-l-[#0a6c4c]">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
               </svg>
             </div>
             <div>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">
+              <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-0.5">
                 Overall Completion
               </p>
-              <h3 className="text-3xl font-bold text-gray-900 dark:text-white">
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
                 {completionPercentage}%
               </h3>
             </div>

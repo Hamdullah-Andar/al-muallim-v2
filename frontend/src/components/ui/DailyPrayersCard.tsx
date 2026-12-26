@@ -55,17 +55,17 @@ export default function DailyPrayersCard({ assignment, initialProgress, nextPray
   }
 
   return (
-    <div className="bg-white dark:bg-black/40 p-6 rounded-[24px] border border-black/5 dark:border-white/5 shadow-sm flex flex-col md:flex-row md:items-center justify-between border-l-8 border-l-[#0a6c4c] mb-10">
+    <div className="bg-white dark:bg-black/40 p-4 md:p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm flex flex-col md:flex-row md:items-center justify-between border-l-8 border-l-[#0a6c4c] mb-5">
       
       {/* Left Side */}
-      <div className="flex items-center gap-4 mb-4 md:mb-0">
-         <div className="w-14 h-14 rounded-full bg-[#bdf3df] flex items-center justify-center text-[#0a6c4c]">
-            <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+      <div className="flex items-center gap-3.5 mb-3 md:mb-0">
+         <div className="w-11 h-11 rounded-full bg-[#bdf3df] flex items-center justify-center text-[#0a6c4c] shrink-0">
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
          </div>
          <div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white">Daily Prayers</h3>
-            <div className="mt-1">
-               <span className="bg-[#bdf3df] text-[#0a6c4c] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white">Daily Prayers</h3>
+            <div className="mt-0.5">
+               <span className="bg-[#bdf3df] text-[#0a6c4c] text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
                  Next: {nextPrayer.name} - {nextPrayer.time}
                </span>
             </div>
@@ -73,7 +73,7 @@ export default function DailyPrayersCard({ assignment, initialProgress, nextPray
       </div>
 
       {/* Right Side: Prayer Circles */}
-      <div className="flex items-center gap-3 md:gap-4">
+      <div className="flex items-center gap-2.5 md:gap-3.5">
          {prayers.map((prayer, idx) => {
             const isChecked = (mask & prayer.value) !== 0
             
@@ -81,11 +81,11 @@ export default function DailyPrayersCard({ assignment, initialProgress, nextPray
             const isLocked = !isPastIsha && idx >= nextIdx
 
             return (
-               <div key={prayer.name} className="flex flex-col items-center gap-2">
+               <div key={prayer.name} className="flex flex-col items-center gap-1.5">
                   <button 
                     onClick={() => handleToggle(prayer.value, isLocked)}
                     disabled={isLocked || isSubmitting}
-                    className={`w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all ${
+                    className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all ${
                        isLocked
                          ? 'border-gray-100 bg-gray-50 text-gray-300 dark:border-gray-800 dark:bg-gray-900/50 dark:text-gray-700 cursor-not-allowed'
                          : isChecked

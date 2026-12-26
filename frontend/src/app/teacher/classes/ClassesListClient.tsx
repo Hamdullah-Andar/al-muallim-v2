@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 
 import PageHeader from '@/components/ui/PageHeader'
@@ -94,7 +94,7 @@ export default function ClassesListClient({
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 font-sans">
+    <div className="w-full max-w-[1400px] mx-auto space-y-6 animate-in fade-in duration-500 font-sans">
       
       {/* HEADER SECTION */}
       <PageHeader

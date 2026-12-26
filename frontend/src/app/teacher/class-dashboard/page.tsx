@@ -37,7 +37,7 @@ export default async function TeacherClassDashboard() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto p-6 md:p-10 animate-in fade-in duration-500 font-sans">
+    <div className="w-full max-w-[1400px] mx-auto animate-in fade-in duration-500 font-sans">
       <PageHeader
         breadcrumb="TEACHER PORTAL / ACADEMY CLASSES"
         title={`Assalamu Alaikum, ${user.name.split(' ')[0] || 'Teacher'}`}
@@ -46,28 +46,28 @@ export default async function TeacherClassDashboard() {
       />
 
       {/* Top Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-        <div className="bg-white dark:bg-black/40 p-6 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="bg-white dark:bg-black/40 p-4 md:p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
+          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">
             Active Classrooms
           </p>
-          <h3 className="text-3xl font-extrabold text-[#092B2B] dark:text-white">
+          <h3 className="text-2xl font-extrabold text-[#092B2B] dark:text-white">
             {activeClasses.length}
           </h3>
         </div>
-        <div className="bg-white dark:bg-black/40 p-6 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">
+        <div className="bg-white dark:bg-black/40 p-4 md:p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
+          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">
             Enrolled Students
           </p>
-          <h3 className="text-3xl font-extrabold text-[#092B2B] dark:text-white">
+          <h3 className="text-2xl font-extrabold text-[#092B2B] dark:text-white">
             {uniqueStudents.size}
           </h3>
         </div>
-        <div className="bg-white dark:bg-black/40 p-6 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">
+        <div className="bg-white dark:bg-black/40 p-4 md:p-5 rounded-2xl border border-black/5 dark:border-white/5 shadow-sm">
+          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">
             Total Classes Created
           </p>
-          <h3 className="text-3xl font-extrabold text-[#092B2B] dark:text-white">
+          <h3 className="text-2xl font-extrabold text-[#092B2B] dark:text-white">
             {classes.length}
           </h3>
         </div>
