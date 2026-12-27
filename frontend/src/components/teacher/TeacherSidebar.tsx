@@ -140,20 +140,8 @@ export default function TeacherSidebar({ hasClasses = false, onLinkClick }: Teac
         )}
       </div>
 
-      <div className="p-3 space-y-1.5 border-t border-black/5 dark:border-white/5">
+      <div className="p-3 border-t border-black/5 dark:border-white/5">
         <CreateClassModal />
-
-        <form action="/auth/signout" method="post">
-          <button
-            type="submit"
-            className="flex w-full items-center gap-3 px-3.5 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 font-medium transition-colors text-sm"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-            Sign Out
-          </button>
-        </form>
       </div>
     </aside>
   )
