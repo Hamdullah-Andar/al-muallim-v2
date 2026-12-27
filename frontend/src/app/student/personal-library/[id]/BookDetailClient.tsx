@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
@@ -367,36 +367,9 @@ The book is widely considered one of the most important works in the Islamic wor
 
 
   return (
-    <div className="flex flex-col w-full min-h-screen bg-[#fbfbfb] dark:bg-[#0a0a0a]">
-      {/* TOP HEADER */}
-      <header className="flex items-center justify-between px-8 py-5 bg-white dark:bg-[#111] border-b border-black/5 dark:border-white/5 sticky top-0 z-10">
-        {/* Search Input */}
-        <div className="relative w-full max-w-md">
-          <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search library..."
-            className="w-full bg-[#f4f7f6] dark:bg-white/5 border border-transparent focus:border-primary-500 rounded-2xl py-2.5 pl-11 pr-4 text-xs font-medium text-gray-900 dark:text-white outline-none transition-all"
-          />
-        </div>
-
-        {/* Right Controls */}
-        <div className="flex items-center gap-4">
-          <button type="button" className="p-2 text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-          </button>
-          <div className="w-9 h-9 rounded-full bg-primary-100 dark:bg-primary-900/40 border-2 border-white dark:border-gray-800 flex items-center justify-center font-bold text-primary-700 dark:text-primary-300 text-sm shadow-sm">
-            {profile?.full_name?.charAt(0) || 'S'}
-          </div>
-        </div>
-      </header>
-
+    <div className="w-full max-w-[1400px] mx-auto">
       {/* MAIN CONTENT AREA */}
-      <main className="p-8 max-w-[1240px] w-full mx-auto space-y-6">
+      <main className="w-full space-y-6">
         
         {/* BREADCRUMB */}
         <nav className="flex items-center gap-2 text-xs font-bold text-gray-400">
