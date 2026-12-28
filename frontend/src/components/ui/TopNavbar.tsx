@@ -1,8 +1,9 @@
-﻿'use client'
+'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import EditProfileModal from '@/components/profile/EditProfileModal'
+import CreateClassModal from '@/components/CreateClassModal'
 import NotificationBellDropdown from '@/components/notifications/NotificationBellDropdown'
 
 interface TopNavbarProps {
@@ -22,13 +23,15 @@ export default function TopNavbar({
 }: TopNavbarProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  const [isCreateClassOpen, setIsCreateClassOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const initial = userName?.charAt(0).toUpperCase() || 'U'
   const isTeacher = portalName.toLowerCase().includes('teacher')
-  const homeHref = isTeacher ? '/teacher/dashboard' : '/student/dashboard'
-  const analyticsHref = isTeacher ? '/teacher/personal-analytics' : '/student/analytics'
-  const libraryHref = isTeacher ? '/teacher/personal-library' : '/student/personal-library'
+  const isAdmin = portalName.toLowerCase().includes('admin')
+  const isStudent = !isTeacher && !isAdmin
+  const homeHref = isAdmin ? '/admin/dashboard' : isTeacher ? '/teacher/dashboard' : '/student/dashboard'
+  const supportHref = isStudent ? '/student/support' : '/support'
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -149,35 +152,58 @@ export default function TopNavbar({
                     </div>
                   </button>
 
-                  <Link
-                    href={analyticsHref}
-                    onClick={() => setIsDropdownOpen(false)}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-200 font-semibold text-xs transition-colors text-left"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <p className="font-bold">Personal Analytics</p>
-                      <p className="text-[10px] text-gray-400 font-normal">View consistency heatmaps</p>
-                    </div>
-                  </Link>
+                  {isTeacher && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsDropdownOpen(false)
+                        setIsCreateClassOpen(true)
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-200 font-semibold text-xs transition-colors text-left"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+                        </svg>
+                      </div>
+                      <div>
+                        <p className="font-bold">Create New Class</p>
+                        <p className="text-[10px] text-gray-400 font-normal">Start a new classroom</p>
+                      </div>
+                    </button>
+                  )}
+
+                  {isStudent && (
+                    <Link
+                      href="/student/join"
+                      onClick={() => setIsDropdownOpen(false)}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-200 font-semibold text-xs transition-colors text-left"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+                        </svg>
+                      </div>
+                      <div>
+                        <p className="font-bold">Join New Class</p>
+                        <p className="text-[10px] text-gray-400 font-normal">Enter a 6-digit class code</p>
+                      </div>
+                    </Link>
+                  )}
 
                   <Link
-                    href={libraryHref}
+                    href={supportHref}
                     onClick={() => setIsDropdownOpen(false)}
                     className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-200 font-semibold text-xs transition-colors text-left"
                   >
                     <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
                     <div>
-                      <p className="font-bold">Personal Library</p>
-                      <p className="text-[10px] text-gray-400 font-normal">Manage reading resources</p>
+                      <p className="font-bold">Support</p>
+                      <p className="text-[10px] text-gray-400 font-normal">FAQs & help center</p>
                     </div>
                   </Link>
                 </div>
@@ -215,6 +241,14 @@ export default function TopNavbar({
         userEmail={userEmail}
         userRole={userRole}
       />
+
+      {isTeacher && (
+        <CreateClassModal
+          open={isCreateClassOpen}
+          onClose={() => setIsCreateClassOpen(false)}
+          hideTrigger
+        />
+      )}
     </>
   )
 }

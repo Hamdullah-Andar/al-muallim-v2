@@ -3,8 +3,19 @@
 import { useState } from 'react'
 import { createNewClass } from '@/app/teacher/dashboard/actions'
 
-export default function CreateClassModal() {
-  const [isOpen, setIsOpen] = useState(false)
+interface CreateClassModalProps {
+  open?: boolean
+  onClose?: () => void
+  hideTrigger?: boolean
+}
+
+export default function CreateClassModal({
+  open,
+  onClose,
+  hideTrigger = false,
+}: CreateClassModalProps = {}) {
+  const [internalOpen, setInternalOpen] = useState(false)
+  const isOpen = open !== undefined ? open : internalOpen
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   
@@ -23,7 +34,8 @@ export default function CreateClassModal() {
   }
 
   const handleClose = () => {
-    setIsOpen(false)
+    setInternalOpen(false)
+    onClose?.()
     setGeneratedCode(null)
     setError(null)
     setSelectedDays([])
@@ -55,12 +67,14 @@ export default function CreateClassModal() {
   return (
     <>
       {/* Trigger Button */}
-      <button 
-        onClick={() => setIsOpen(true)}
-        className="bg-primary-700 hover:bg-primary-800 text-white px-6 py-3 rounded-lg font-medium shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 whitespace-nowrap"
-      >
-        + Create New Class
-      </button>
+      {!hideTrigger && (
+        <button 
+          onClick={() => setInternalOpen(true)}
+          className="bg-primary-700 hover:bg-primary-800 text-white px-6 py-3 rounded-lg font-medium shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 whitespace-nowrap"
+        >
+          + Create New Class
+        </button>
+      )}
 
       {/* Modal Overlay */}
       {isOpen && (

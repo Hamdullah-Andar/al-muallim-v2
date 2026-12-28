@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import CreateClassModal from '@/components/CreateClassModal'
 
 interface TeacherSidebarProps {
   hasClasses?: boolean
@@ -140,9 +139,6 @@ export default function TeacherSidebar({ hasClasses = false, onLinkClick }: Teac
         )}
       </div>
 
-      <div className="p-3 border-t border-black/5 dark:border-white/5">
-        <CreateClassModal />
-      </div>
     </aside>
   )
 }

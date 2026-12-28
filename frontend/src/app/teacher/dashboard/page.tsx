@@ -77,12 +77,7 @@ export default async function TeacherDashboard() {
         breadcrumb="TEACHER PORTAL / TAQWA SPACE"
         title={`Assalamu Alaikum, ${user.name.split(' ')[0] || 'Teacher'}`}
         subtitle="Welcome to your Personal Taqwa Space."
-        actions={
-          <div className="flex items-center gap-3">
-            <CreateHabitButton books={[]} />
-            <CreateClassModal />
-          </div>
-        }
+        actions={<CreateHabitButton books={[]} />}
       />
 
       {/* Top Stats Row */}

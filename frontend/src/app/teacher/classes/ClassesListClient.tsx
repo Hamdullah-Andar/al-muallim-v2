@@ -101,7 +101,6 @@ export default function ClassesListClient({
         breadcrumb="PORTAL / MY CLASSES"
         title="Classrooms Directory"
         subtitle="Manage your courses, view student rosters, and configure daily spiritual goals."
-        actions={<CreateClassModal />}
       />
 
       {/* STATS ROW */}

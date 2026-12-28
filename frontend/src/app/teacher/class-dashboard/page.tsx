@@ -42,7 +42,6 @@ export default async function TeacherClassDashboard() {
         breadcrumb="TEACHER PORTAL / ACADEMY CLASSES"
         title={`Assalamu Alaikum, ${user.name.split(' ')[0] || 'Teacher'}`}
         subtitle="Manage your classrooms, 6-digit join keys, and student progress."
-        actions={<CreateClassModal />}
       />
 
       {/* Top Stats */}
