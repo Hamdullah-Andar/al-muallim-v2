@@ -17,6 +17,7 @@ import adminRoutes from './routes/adminRoutes';
 import reportRoutes from './routes/reportRoutes';
 import taskCatalogRoutes from './routes/taskCatalogRoutes';
 import libraryRoutes from './routes/libraryRoutes';
+import supportRoutes from './routes/supportRoutes';
 
 // 1. Dynamic env is loaded via ./config/env at startup
 
@@ -97,6 +98,7 @@ app.use('/api/reports', reportRoutes);
 
 app.use('/api/task-catalog', taskCatalogRoutes);
 app.use('/api/library', libraryRoutes);
+app.use('/api/support', supportRoutes);
 
 // 5. Start listening locally / on VPS / Render (Vercel uses serverless export)
 if (!process.env.VERCEL) {

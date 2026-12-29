@@ -30,6 +30,7 @@ export default async function TeacherLayout({
     <TeacherLayoutClient
       profileName={user.name || 'Teacher'}
       userEmail={user.email || ''}
+      userRole={user.role === 'admin' ? 'Admin' : 'Teacher'}
       hasClasses={hasClasses}
     >
       {children}

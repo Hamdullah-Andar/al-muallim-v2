@@ -221,3 +221,21 @@ export async function deleteTaskTemplateAdmin(id: string) {
   revalidatePath('/admin/dashboard');
   return res;
 }
+
+export async function updateSupportMessageStatusAdmin(
+  id: string,
+  status: 'open' | 'resolved'
+) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('token')?.value;
+  if (!token) throw new Error('Unauthorized');
+
+  const res = await apiFetch(`/support/${id}`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ status }),
+  });
+  if (!res.success) throw new Error(res.message || 'Failed to update support message');
+  revalidatePath('/admin/dashboard');
+  return res;
+}

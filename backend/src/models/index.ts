@@ -20,6 +20,7 @@ import BookProgress from './BookProgress';
 import TaskCategory from './TaskCategory';
 import TaskTemplate from './TaskTemplate';
 import ClassBook from './ClassBook';
+import SupportMessage from './SupportMessage';
 
 // ==========================================
 // 1. User (Teacher) <-> Class Relationships
@@ -505,4 +506,5 @@ export {
   TaskCategory,
   TaskTemplate,
   ClassBook,
+  SupportMessage,
 };

@@ -7,11 +7,12 @@ import TeacherSidebar from '@/components/teacher/TeacherSidebar'
 interface TeacherLayoutClientProps {
   profileName: string
   userEmail?: string
+  userRole?: string
   hasClasses?: boolean
   children: React.ReactNode
 }
 
-export default function TeacherLayoutClient({ profileName, userEmail, hasClasses = false, children }: TeacherLayoutClientProps) {
+export default function TeacherLayoutClient({ profileName, userEmail, userRole = 'Teacher', hasClasses = false, children }: TeacherLayoutClientProps) {
   const [isMobileOpen, setIsMobileOpen] = useState(false)
 
   return (
@@ -21,7 +22,7 @@ export default function TeacherLayoutClient({ profileName, userEmail, hasClasses
         portalName="Teacher Portal"
         userName={profileName}
         userEmail={userEmail}
-        userRole="Teacher"
+        userRole={userRole}
         onMenuClick={() => setIsMobileOpen(true)}
       />
 

@@ -31,7 +31,7 @@ export default function TopNavbar({
   const isAdmin = portalName.toLowerCase().includes('admin')
   const isStudent = !isTeacher && !isAdmin
   const homeHref = isAdmin ? '/admin/dashboard' : isTeacher ? '/teacher/dashboard' : '/student/dashboard'
-  const supportHref = isStudent ? '/student/support' : '/support'
+  const supportHref = isAdmin ? '/support' : isTeacher ? '/teacher/support' : '/student/support'
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -81,8 +81,17 @@ export default function TopNavbar({
           </Link>
         </div>
 
-        {/* Right: Notification Bell + Interactive User Profile Pill & Dropdown */}
+        {/* Right: Admin Return Pill (when Admin views Teacher Portal) + Bell + Profile */}
         <div className="flex items-center gap-3 md:gap-5">
+          {userRole.toLowerCase() === 'admin' && !isAdmin && (
+            <Link
+              href="/admin/dashboard"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#092B2B] hover:bg-[#0a3838] text-white text-xs font-bold transition-all shadow-sm"
+            >
+              <span>←</span>
+              <span>Admin Dashboard</span>
+            </Link>
+          )}
           {/* Notification Bell Dropdown */}
           <NotificationBellDropdown />
 

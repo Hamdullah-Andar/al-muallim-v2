@@ -21,6 +21,7 @@ import {
   toggleClassActiveAdmin,
 } from './actions';
 import TaskCatalogTab from './TaskCatalogTab';
+import SupportInboxTab from './SupportInboxTab';
 
 interface AdminDashboardClientProps {
   adminName: string;
@@ -37,6 +38,7 @@ interface AdminDashboardClientProps {
   assignments: any[];
   analytics?: any;
   taskCatalog?: any[];
+  supportMessages?: any[];
 }
 
 export default function AdminDashboardClient({
@@ -47,9 +49,10 @@ export default function AdminDashboardClient({
   assignments,
   analytics,
   taskCatalog = [],
+  supportMessages = [],
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'approvals' | 'users' | 'classes' | 'assignments' | 'catalog' | 'analytics'>(
+  const [activeTab, setActiveTab] = useState<'approvals' | 'users' | 'classes' | 'assignments' | 'catalog' | 'support' | 'analytics'>(
     stats.pendingTeachersCount > 0 ? 'approvals' : 'users'
   );
   const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'teacher' | 'admin'>('all');
@@ -275,6 +278,17 @@ export default function AdminDashboardClient({
           }`}
         >
           Task Catalog ({taskCatalog.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab('support')}
+          className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+            activeTab === 'support'
+              ? 'bg-[#092B2B] text-white'
+              : 'bg-white dark:bg-black/40 text-gray-600 dark:text-gray-300 hover:bg-gray-100'
+          }`}
+        >
+          Support ({supportMessages.filter((m) => m.status === 'open').length})
         </button>
 
         <button
@@ -744,6 +758,13 @@ export default function AdminDashboardClient({
             </table>
           </div>
         </div>
+      )}
+
+      {activeTab === 'support' && (
+        <SupportInboxTab
+          messages={supportMessages}
+          onFeedback={(msg) => setFeedback(msg)}
+        />
       )}
     </div>
   );
